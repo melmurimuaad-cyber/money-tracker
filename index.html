@@ -198,3 +198,259 @@ const app = initializeApp({
   apiKey: "AIzaSyBaaRLnWKHIzGEGAzXG_ax4VDBvUsO_OAk",
   authDomain: "money-tracker-5cdbf.firebaseapp.com",
   projectId: "money-tracker-5cdbf",
+storageBucket: "money-tracker-5cdbf.firebasestorage.app",
+  messagingSenderId: "973143344085",
+  appId: "1:973143344085:web:47669035bb9a4e1e7eb35c"
+});
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+/* ---------- text in two languages ---------- */
+const L = {
+en: { home:"Home", money:"Money", calc:"Calculator", fix:"Corrections", profile:"Profile", hi:"Hi", dark:"Dark", light:"Light",
+  appName:"Money Tracker", moneyDesc:"For recording the accounts of the assets you hold.", holdings:"What you hold", openBal:"Add opening balance", m_Cash:"Cash in hand", m_UPI:"UPI", m_Card:"Card", m_Bank:"Bank transfer", tabCalc:"Calculator", tabConv:"Converter", cvType:"Convert", amount2:"Amount", from:"From", to:"To", result:"Result", cv_currency:"Money (currency)", cv_length:"Length", cv_weight:"Weight", cv_area:"Area", ratesAt:"Rates as of", ratesNone:"Currency rates need an internet connection the first time.",
+  jHelp:"Every entry needs equal debit and credit.", dateOnly:"Date", narr:"Narration (what happened)", acct:"Account", dr:"Debit", cr:"Credit", addLine:"Add line",
+  tDr:"Total debit", tCr:"Total credit", saveJ:"Save journal entry", newAcct:"New account", acctName:"Account name", acctType:"Type", addAcct:"Add account",
+  stdAcct:"Add standard accounts", t_asset:"Assets", t_liability:"Liabilities", t_equity:"Equity (capital)", t_income:"Income", t_expense:"Expenses",
+  jList:"Journal entries", jEmpty:"No journal entries yet.", jErrLines:"Each line needs an account and either a debit or a credit amount.",
+  jErrBal:"Total debit must equal total credit.", bsDate:"As of date", profit:"Profit / loss to date", totAssets:"Total assets", totLE:"Liabilities + equity",
+  bsOk:"The balance sheet is balanced.", bsDiff:"Difference:", bsNone:"Nothing recorded up to this date.", noteText:"Note: record every income and expense as soon as it happens.", property:"Property", debts:"Debts",
+  accounts:"Accounts", journal:"Journal entry", bsheet:"Balance sheets", net:"Net balance", tinc:"Total income", texp:"Total expense",
+  exp:"Expense", inc:"Income", amount:"Amount (₹)", method:"Paid / received by", category:"Category", placeExp:"Where did you spend it?",
+  placeInc:"Where did it come from?", date:"Date and time", noteLbl:"Note", save:"Save entry", update:"Update entry", cancel:"Cancel",
+  entries:"Entries", empty:"No entries yet.", edit:"Edit", del:"Delete", confirmDel:"Delete this entry?", soon:"This section is coming soon.",
+  back:"Back to Home", name:"Name", email:"Email", password:"Password", login:"Log in", signup:"Create account", forgot:"Forgot password?",
+  logout:"Log out", saveName:"Save name", curPw:"Current password", newPw:"New password", changePw:"Change password",
+  calcSoon:"Calculator and converters are coming soon.", fixHelp:"Tap Edit to fix a wrong entry, or Delete to remove it.",
+  eCred:"Wrong email or password.", eExists:"This email already has an account. Log in instead.", eWeak:"Use a password with at least 6 characters.",
+  eMail:"Enter a valid email address.", eNet:"No internet connection.", eMany:"Too many attempts. Try again later.", eGen:"Something went wrong. Try again.",
+  resetSent:"Reset link sent. Check your email.", needEmail:"Enter your email first.", eAmt:"Enter an amount greater than 0.", eCat:"Enter a category.",
+  eDate:"Pick a date and time.", eSave:"Could not save. Check your connection.", eLoad:"Could not load entries.", nameSaved:"Name saved.", pwDone:"Password changed.", pwFill:"Fill both password fields." },
+ml: { home:"ഹോം", money:"പണം", calc:"കാൽക്കുലേറ്റർ", fix:"തിരുത്തൽ", profile:"പ്രൊഫൈൽ", hi:"ഹായ്", dark:"ഡാർക്ക്", light:"ലൈറ്റ്",
+  appName:"മണി ട്രാക്കർ", moneyDesc:"താങ്കളുടെ കൈവശമുള്ള ആസ്തികളെ സംബന്ധിച്ചുള്ള കണക്കുകൾ രേഖപ്പെടുത്താനുള്ളതാണ്.", holdings:"കയ്യിലുള്ളത്", openBal:"തുടക്ക ബാലൻസ് ചേർക്കുക", m_Cash:"കയ്യിലെ പണം", m_UPI:"UPI", m_Card:"കാർഡ്", m_Bank:"ബാങ്ക് ട്രാൻസ്ഫർ", tabCalc:"കാൽക്കുലേറ്റർ", tabConv:"കൺവേർട്ടർ", cvType:"എന്ത് മാറ്റണം", amount2:"അളവ്", from:"ഇതിൽ നിന്ന്", to:"ഇതിലേക്ക്", result:"ഫലം", cv_currency:"പണം (കറൻസി)", cv_length:"നീളം", cv_weight:"ഭാരം", cv_area:"വിസ്തീർണം", ratesAt:"നിരക്ക് തീയതി", ratesNone:"കറൻസി നിരക്കുകൾ ആദ്യം എടുക്കാൻ ഇൻ്റർനെറ്റ് വേണം.",
+  jHelp:"ഓരോ എൻട്രിയിലും ഡെബിറ്റും ക്രെഡിറ്റും തുല്യമായിരിക്കണം.", dateOnly:"തീയതി", narr:"വിവരണം (എന്താണ് സംഭവിച്ചത്)", acct:"അക്കൗണ്ട്", dr:"ഡെബിറ്റ്", cr:"ക്രെഡിറ്റ്", addLine:"വരി ചേർക്കുക",
+  tDr:"ആകെ ഡെബിറ്റ്", tCr:"ആകെ ക്രെഡിറ്റ്", saveJ:"ജേണൽ എൻട്രി സേവ് ചെയ്യുക", newAcct:"പുതിയ അക്കൗണ്ട്", acctName:"അക്കൗണ്ടിൻ്റെ പേര്", acctType:"തരം", addAcct:"അക്കൗണ്ട് ചേർക്കുക",
+  stdAcct:"സാധാരണ അക്കൗണ്ടുകൾ ചേർക്കുക", t_asset:"ആസ്തികൾ", t_liability:"ബാധ്യതകൾ", t_equity:"മൂലധനം", t_income:"വരുമാനം", t_expense:"ചെലവുകൾ",
+  jList:"ജേണൽ എൻട്രികൾ", jEmpty:"ഇതുവരെ ജേണൽ എൻട്രികൾ ഇല്ല.", jErrLines:"ഓരോ വരിയിലും അക്കൗണ്ടും, ഡെബിറ്റോ ക്രെഡിറ്റോ ഏതെങ്കിലും ഒന്നിൽ തുകയും വേണം.",
+  jErrBal:"ആകെ ഡെബിറ്റും ആകെ ക്രെഡിറ്റും തുല്യമായിരിക്കണം.", bsDate:"ഈ തീയതി വരെ", profit:"ഇതുവരെയുള്ള ലാഭം / നഷ്ടം", totAssets:"ആകെ ആസ്തികൾ", totLE:"ബാധ്യതകൾ + മൂലധനം",
+  bsOk:"ബാലൻസ് ഷീറ്റ് ശരിയാണ്.", bsDiff:"വ്യത്യാസം:", bsNone:"ഈ തീയതി വരെ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.", noteText:"കുറിപ്പ്: ഓരോ വരവും ചെലവും നടന്ന ഉടനെ രേഖപ്പെടുത്തൂ.", property:"സ്വത്ത്", debts:"കടങ്ങൾ",
+  accounts:"അക്കൗണ്ടുകൾ", journal:"ജേണൽ എൻട്രി", bsheet:"ബാലൻസ് ഷീറ്റുകൾ", net:"ആകെ ബാലൻസ്", tinc:"ആകെ വരവ്", texp:"ആകെ ചെലവ്",
+  exp:"ചെലവ്", inc:"വരവ്", amount:"തുക (₹)", method:"എങ്ങനെ കൊടുത്തു / കിട്ടി", category:"വിഭാഗം", placeExp:"എവിടെ ചെലവാക്കി?",
+  placeInc:"എവിടെ നിന്ന് കിട്ടി?", date:"തീയതിയും സമയവും", noteLbl:"കുറിപ്പ്", save:"സേവ് ചെയ്യുക", update:"അപ്ഡേറ്റ് ചെയ്യുക", cancel:"റദ്ദാക്കുക",
+  entries:"ഇടപാടുകൾ", empty:"ഇതുവരെ ഇടപാടുകൾ ഇല്ല.", edit:"തിരുത്തുക", del:"ഡിലീറ്റ്", confirmDel:"ഈ ഇടപാട് ഡിലീറ്റ് ചെയ്യണോ?", soon:"ഈ ഭാഗം ഉടൻ വരും.",
+  back:"ഹോമിലേക്ക്", name:"പേര്", email:"ഇമെയിൽ", password:"പാസ്‌വേഡ്", login:"ലോഗിൻ", signup:"അക്കൗണ്ട് ഉണ്ടാക്കുക", forgot:"പാസ്‌വേഡ് മറന്നോ?",
+  logout:"ലോഗ് ഔട്ട്", saveName:"പേര് സേവ് ചെയ്യുക", curPw:"ഇപ്പോഴത്തെ പാസ്‌വേഡ്", newPw:"പുതിയ പാസ്‌വേഡ്", changePw:"പാസ്‌വേഡ് മാറ്റുക",
+  calcSoon:"കാൽക്കുലേറ്ററും കൺവേർട്ടറുകളും ഉടൻ വരും.", fixHelp:"തെറ്റായ ഇടപാട് തിരുത്താൻ 'തിരുത്തുക', നീക്കാൻ 'ഡിലീറ്റ്' അമർത്തുക.",
+  eCred:"ഇമെയിലോ പാസ്‌വേഡോ തെറ്റാണ്.", eExists:"ഈ ഇമെയിലിൽ അക്കൗണ്ട് ഉണ്ട്. ലോഗിൻ ചെയ്യൂ.", eWeak:"പാസ്‌വേഡിന് കുറഞ്ഞത് 6 അക്ഷരം വേണം.",
+  eMail:"ശരിയായ ഇമെയിൽ നൽകൂ.", eNet:"ഇൻ്റർനെറ്റ് ഇല്ല.", eMany:"ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് കഴിഞ്ഞ് ശ്രമിക്കൂ.", eGen:"എന്തോ പിശക് പറ്റി. വീണ്ടും ശ്രമിക്കൂ.",
+  resetSent:"റീസെറ്റ് ലിങ്ക് അയച്ചു. ഇമെയിൽ നോക്കൂ.", needEmail:"ആദ്യം ഇമെയിൽ നൽകൂ.", eAmt:"0-ൽ കൂടുതൽ തുക നൽകൂ.", eCat:"വിഭാഗം നൽകൂ.",
+  eDate:"തീയതിയും സമയവും തിരഞ്ഞെടുക്കൂ.", eSave:"സേവ് ചെയ്യാൻ പറ്റിയില്ല. ഇൻ്റർനെറ്റ് നോക്കൂ.", eLoad:"ഇടപാടുകൾ എടുക്കാൻ പറ്റിയില്ല.", nameSaved:"പേര് സേവ് ചെയ്തു.", pwDone:"പാസ്‌വേഡ് മാറ്റി.", pwFill:"രണ്ട് പാസ്‌വേഡ് ഫീൽഡുകളും പൂരിപ്പിക്കൂ." }
+};
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+let lang = store.get("lang") === "ml" ? "ml" : "en";
+const t = k => L[lang][k] ?? L.en[k] ?? k;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const authErr = e => ({ "auth/invalid-credential":"eCred", "auth/wrong-password":"eCred", "auth/email-already-in-use":"eExists", "auth/weak-password":"eWeak", "auth/invalid-email":"eMail", "auth/network-request-failed":"eNet", "auth/too-many-requests":"eMany" }[e.code] || "eGen");
+const say = (id, key, ok) => { const el = $(id); el.textContent = key ? t(key) : ""; el.classList.toggle("ok", !!ok); };
+
+/* ---------- theme, language, screens ---------- */
+const mKey = { "Cash":"m_Cash", "UPI":"m_UPI", "Card":"m_Card", "Bank transfer":"m_Bank" };
+let items = [], editId = null, view = "authView", soonKey = "";
+const root = document.documentElement;
+root.dataset.theme = store.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("themeBtn").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set("theme", root.dataset.theme); applyLang(); };
+$("langBtn").onclick = () => { lang = lang === "en" ? "ml" : "en"; store.set("lang", lang); applyLang(); };
+
+const views = ["authView","home","money","calc","fix","profile","journal","bsheet","soon"];
+function show(v) {
+  view = v;
+  views.forEach(x => $(x).hidden = x !== v);
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.go === v));
+  scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"), s = e.target.closest("[data-soon]");
+  if (g) { if (g.dataset.go !== "money") cancelEdit(); show(g.dataset.go); }
+  else if (s) { soonKey = s.dataset.soon; $("soonTitle").textContent = t(soonKey); show("soon"); }
+});
+
+function setType(tp) {
+  $("placeLabel").textContent = t(tp === "income" ? "placeInc" : "placeExp");
+  $("cats").innerHTML = (tp === "income" ? ["Opening balance","Salary","Sales","Gift","Other"] : ["Food","Rent","Transport","Bills","Shopping","Health","Other"]).map(c => `<option value="${c}">`).join("");
+}
+document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", () => setType(r.value)));
+const curType = () => document.querySelector('input[name="type"]:checked').value;
+
+function updateHi() {
+  const u = auth.currentUser;
+  $("hi").textContent = u ? `${t("hi")} ${u.displayName || u.email.split("@")[0]}` : t("appName");
+}
+function applyLang() {
+  root.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $("langBtn").textContent = lang === "en" ? "മലയാളം" : "English";
+  $("themeBtn").textContent = t(root.dataset.theme === "dark" ? "light" : "dark");
+  $("saveBtn").textContent = t(editId ? "update" : "save");
+  if (soonKey) $("soonTitle").textContent = t(soonKey);
+  setType(curType()); updateHi(); render(); buildCats(); convert(); refreshJ();
+}
+
+/* ---------- sign in / account ---------- */
+async function doAuth(signup) {
+  say("authMsg", "");
+  if (!$("authForm").reportValidity()) return;
+  const email = $("email").value.trim(), pw = $("password").value, name = $("aname").value.trim();
+  try {
+    if (signup) { const c = await createUserWithEmailAndPassword(auth, email, pw); if (name) { await updateProfile(c.user, { displayName: name }); updateHi(); } }
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) { say("authMsg", authErr(e)); }
+}
+$("authForm").onsubmit = e => { e.preventDefault(); doAuth(false); };
+$("signupBtn").onclick = () => doAuth(true);
+$("resetBtn").onclick = async () => {
+  const email = $("email").value.trim();
+  if (!email) return say("authMsg", "needEmail");
+  try { await sendPasswordResetEmail(auth, email); say("authMsg", "resetSent", true); } catch (e) { say("authMsg", authErr(e)); }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+$("nameBtn").onclick = async () => {
+  try { await updateProfile(auth.currentUser, { displayName: $("pname").value.trim() }); updateHi(); say("nameMsg", "nameSaved", true); } catch (e) { say("nameMsg", "eGen"); }
+};
+$("pwForm").onsubmit = async e => {
+  e.preventDefault();
+  const cur = $("curPw").value, nw = $("newPw").value, u = auth.currentUser;
+  if (!cur || !nw) return say("pwMsg", "pwFill");
+  if (nw.length < 6) return say("pwMsg", "eWeak");
+  try {
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, cur));
+    await updatePassword(u, nw);
+    $("pwForm").reset(); say("pwMsg", "pwDone", true);
+  } catch (err) { say("pwMsg", authErr(err)); }
+};
+
+/* ---------- entries: add, edit, delete ---------- */
+const txCol = () => collection(db, "users", auth.currentUser.uid, "transactions");
+function resetForm() {
+  editId = null; $("txForm").reset(); $("date").value = nowLocal(); $("cancelBtn").hidden = true;
+  $("saveBtn").textContent = t("save"); setType("expense"); say("formMsg", "");
+}
+const cancelEdit = () => { if (editId) resetForm(); };
+$("cancelBtn").onclick = resetForm;
+$("openBtn").onclick = () => {
+  cancelEdit();
+  document.querySelector('input[name="type"][value="income"]').checked = true; setType("income");
+  $("category").value = "Opening balance";
+  $("txForm").scrollIntoView({ behavior: "smooth" }); $("amount").focus();
+};
+
+$("txForm").onsubmit = e => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  const fd = new FormData(e.target), amount = parseFloat(fd.get("amount")), category = String(fd.get("category")).trim(), when = new Date(fd.get("date"));
+  if (!(amount > 0)) return say("formMsg", "eAmt");
+  if (!category) return say("formMsg", "eCat");
+  if (isNaN(when)) return say("formMsg", "eDate");
+  const data = { type: fd.get("type"), amount, category, method: fd.get("method"), place: String(fd.get("place")).trim(), note: String(fd.get("note")).trim(), date: when };
+  const job = editId ? updateDoc(doc(txCol(), editId), data) : addDoc(txCol(), data);
+  job.catch(err => { console.error(err); say("formMsg", "eSave"); });
+  resetForm();
+};
+function startEdit(id) {
+  const x = items.find(i => i.id === id); if (!x) return;
+  editId = id;
+  document.querySelector(`input[name="type"][value="${x.type}"]`).checked = true; setType(x.type);
+  $("amount").value = x.amount; $("category").value = x.category; $("place").value = x.place || ""; $("note").value = x.note || "";
+  $("method").value = x.method;
+  const d = x.date.toDate(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("date").value = d.toISOString().slice(0, 16);
+  $("saveBtn").textContent = t("update"); $("cancelBtn").hidden = false; say("formMsg", ""); show("money");
+}
+$("fixList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "edit") startEdit(b.dataset.id);
+  else if (confirm(t("confirmDel"))) deleteDoc(doc(txCol(), b.dataset.id)).catch(console.error);
+});
+
+/* ---------- drawing the lists ---------- */
+function row(x, actions) {
+  const d = x.date && x.date.toDate ? x.date.toDate() : new Date();
+  const when = d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const meta = [when, x.method, x.place].filter(Boolean).map(esc).join(" · ");
+  const inc = x.type === "income";
+  return `<div class="entry"><div><div class="what">${esc(x.category)}</div><div class="meta">${meta}</div>${x.note ? `<div class="meta">${esc(x.note)}</div>` : ""}</div>
+    <div><div class="amt ${inc ? "income" : "expense"}">${inc ? "+" : "-"}${fmt(x.amount)}</div>${actions ? `<div class="acts"><button data-act="edit" data-id="${esc(x.id)}">${t("edit")}</button><button data-act="del" data-id="${esc(x.id)}">${t("del")}</button></div>` : ""}</div></div>`;
+}
+function render() {
+  let inc = 0, exp = 0;
+  for (const x of items) { if (x.type === "income") inc += x.amount; else exp += x.amount; }
+  $("netv").textContent = fmt(inc - exp); $("incv").textContent = fmt(inc); $("expv").textContent = fmt(exp);
+  const hb = { "Cash":0, "UPI":0, "Card":0, "Bank transfer":0 };
+  for (const x of items) hb[x.method] = (hb[x.method] || 0) + (x.type === "income" ? x.amount : -x.amount);
+  $("holdList").innerHTML = Object.entries(hb).map(([m, v]) => `<div class="hold"><span>${mKey[m] ? t(mKey[m]) : esc(m)}</span><b class="${v < 0 ? "neg" : ""}">${fmt(v)}</b></div>`).join("");
+  const none = `<div class="empty">${t("empty")}</div>`;
+  $("recent").innerHTML = items.length ? items.slice(0, 10).map(x => row(x, false)).join("") : none;
+  $("fixList").innerHTML = items.length ? items.map(x => row(x, true)).join("") : none;
+}
+
+/* ---------- calculator ---------- */
+let cur = "0", acc = null, op = null, fresh = false;
+const OPS = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => b === 0 ? NaN : a / b };
+const num = n => isFinite(n) ? String(+n.toFixed(10)) : "Error";
+function press(k) {
+  if (cur === "Error") { cur = "0"; acc = null; op = null; fresh = false; }
+  if (/^\d$/.test(k)) { cur = (cur === "0" || fresh) ? k : cur + k; fresh = false; }
+  else if (k === ".") { if (fresh) { cur = "0."; fresh = false; } else if (!cur.includes(".")) cur += "."; }
+  else if (k === "C") { cur = "0"; acc = null; op = null; fresh = false; }
+  else if (k === "⌫") { cur = (cur.length > 1 && !fresh) ? cur.slice(0, -1) : "0"; }
+  else if (k === "%") { cur = num(parseFloat(cur) / 100); fresh = true; }
+  else if (k === "=") { if (op !== null) { cur = num(OPS[op](acc, parseFloat(cur))); acc = null; op = null; fresh = true; } }
+  else { if (op !== null && !fresh) cur = num(OPS[op](acc, parseFloat(cur))); acc = parseFloat(cur); op = k; fresh = true; }
+  $("dMain").textContent = cur; $("dSub").textContent = (op !== null && isFinite(acc)) ? `${num(acc)} ${op}` : "";
+}
+$("keys").innerHTML = ["C","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","="].map(k => `<button data-k="${k}" class="${"÷×−+=".includes(k) ? "op" : ""} ${k === "0" ? "zero" : ""}">${k}</button>`).join("");
+$("keys").onclick = e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); };
+
+/* ---------- converters ---------- */
+const UNITS = {
+  length: { mm: .001, cm: .01, m: 1, km: 1000, inch: .0254, ft: .3048, yd: .9144, mile: 1609.344 },
+  weight: { g: .001, kg: 1, quintal: 100, tonne: 1000, oz: .028349523125, lb: .45359237, "pavan (8 g)": .008 },
+  area: { "sq ft": .09290304, "sq m": 1, "sq yd": .83612736, cent: 40.4685642, acre: 4046.8564224, hectare: 10000 }
+};
+const CUR = ["INR","USD","AED","SAR","QAR","KWD","OMR","BHD","EUR","GBP","SGD","MYR","AUD","CAD"];
+let rates = null, ratesTime = 0;
+try { const r = JSON.parse(store.get("rates") || "null"); if (r) { rates = r.rates; ratesTime = r.time; } } catch {}
+async function loadRates() {
+  if (rates && Date.now() - ratesTime < 6 * 3600e3) return convert();
+  try {
+    const j = await (await fetch("https://open.er-api.com/v6/latest/INR")).json();
+    if (j.result === "success") { rates = j.rates; ratesTime = Date.now(); store.set("rates", JSON.stringify({ rates, time: ratesTime })); }
+  } catch {}
+  convert();
+}
+function buildCats() {
+  const sel = $("cvCat"), v = sel.value || "currency";
+  sel.innerHTML = ["currency","length","weight","area"].map(k => `<option value="${k}">${t("cv_" + k)}</option>`).join("");
+  sel.value = v;
+  if (!$("cvFrom").options.length) fillUnits();
+}
+function fillUnits() {
+  const c = $("cvCat").value, list = c === "currency" ? CUR : Object.keys(UNITS[c]);
+  const opts = list.map(u => `<option>${esc(u)}</option>`).join("");
+  $("cvFrom").innerHTML = opts; $("cvTo").innerHTML = opts; $("cvTo").selectedIndex = 1;
+}
+function convert() {
+  const c = $("cvCat").value, a = parseFloat($("cvAmt").value), f = $("cvFrom").value, to = $("cvTo").value;
+  let out = NaN, note = "";
+  if (c === "currency") {
+    if (rates && rates[f] && rates[to]) { out = a / rates[f] * rates[to]; note = `${t("ratesAt")} ${new Date(ratesTime).toLocaleDateString("en-IN")}`; }
+    else note = t("ratesNone");
+  } else out = a * UNITS[c][f] / UNITS[c][to];
+  $("cvOut").textContent = isFinite(out) ? `${out.toLocaleString("en-IN", { maximumFractionDigits: 6 })} ${to}` : "-";
+  $("cvNote").textContent = note;
+}
+$("cvCat").onchange = () => { fillUnits(); convert(); };
+["cvAmt","cvFrom","cvTo"].forEach(id => $(id).addEventListener("input", convert));
+document.querySelectorAll('input[name="ctab"]').forEach(r => r.addEventListener("change", () => {
+  const v = document.querySelector('input[name="ctab"]:checked').value;
