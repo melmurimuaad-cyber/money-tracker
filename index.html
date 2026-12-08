@@ -754,4 +754,17 @@ onAuthStateChanged(auth, user => {
   [unsub, unsubA, unsubJ].forEach(f => f && f()); unsub = unsubA = unsubJ = null; unsubX.forEach(f => f()); unsubX = [];
   $("nav").hidden = !user;
   if (!user) { items = []; accounts = []; jItems = []; props = []; debts = []; plans = []; $("authForm").reset(); show("authView"); applyLang(); return; }
-  $("pEmail").textContent = user.email; $("pname").value = user.displayName || "";
+$("pEmail").textContent = user.email; $("pname").value = user.displayName || "";
+  resetForm(); updateHi(); show("home");
+  unsub = onSnapshot(query(txCol(), orderBy("date", "desc")),
+    snap => { items = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
+    err => { console.error(err); $("recent").innerHTML = `<div class="msg">${t("eLoad")}</div>`; });
+  unsubA = onSnapshot(query(accCol(), orderBy("name")), snap => { accounts = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
+  unsubJ = onSnapshot(query(jCol(), orderBy("date", "desc")), snap => { jItems = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
+  const feed = (name, field, set) => onSnapshot(query(col(name), orderBy(field, "desc")), snap => { set(snap.docs.map(d => ({ id: d.id, ...d.data() }))); refreshX(); }, console.error);
+  unsubX = [feed("properties", "createdAt", v => props = v), feed("debts", "date", v => debts = v), feed("plans", "createdAt", v => plans = v)];
+});
+applyLang();
+</script>
+</body>
+</html>
