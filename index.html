@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#27337a">
+<title>Money Tracker</title>
+<style>
+:root{--bg:#eef2f1;--surface:#fff;--ink:#14211f;--muted:#5d6b68;--line:#d6dedc;--brand:#27337a;--on-brand:#fff;--inc:#14803c;--exp:#b42318;--field:#f7faf9}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1514;--surface:#172220;--ink:#e8f0ee;--muted:#90a09c;--line:#2a3a37;--brand:#2c3a8c;--on-brand:#fff;--inc:#4ade80;--exp:#f87171;--field:#111b19}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:520px;margin:0 auto;padding:0 16px 48px}
+h1,h2{margin:0;line-height:1.2}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+label{display:block;margin:12px 0 4px;font-weight:600}
+button{cursor:pointer;border:0;border-radius:8px;padding:12px 16px;font-weight:600}
+button.primary{background:var(--brand);color:var(--on-brand);width:100%}
+button.ghost{background:none;color:var(--brand);padding:8px 0;text-decoration:underline}
+:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+.msg{min-height:1.4em;margin:8px 0 0;color:var(--exp)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+/* sign-in */
+#authView{padding-top:48px}
+#authView h1{font-size:28px;margin-bottom:4px}
+#authView p{color:var(--muted);margin:0 0 8px}
+.row2{display:flex;gap:12px;align-items:center;margin-top:12px}
+.row2 button{flex:1}
+.row2 .alt{background:none;border:1px solid var(--brand);color:var(--brand)}
+/* top bar and balance */
+.bar{display:flex;justify-content:space-between;align-items:center;padding:12px 0;color:var(--muted);font-size:14px}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
+.bar button{background:none;color:var(--brand);padding:6px 0;text-decoration:underline}
+.balance{background:var(--brand);color:var(--on-brand);border-radius:16px;padding:24px 20px 16px}
+.balance small{opacity:.8;font-size:14px}
+.balance .net{font-size:40px;font-weight:700;letter-spacing:-.5px;margin:2px 0 16px}
+.split{display:flex;gap:12px;border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
+.split div{flex:1}
+.split b{display:block;font-size:18px}
+/* form */
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;margin:0;text-align:center;padding:10px;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0;width:0}
+.seg input:checked+span{display:block;margin:-10px;padding:10px;background:var(--brand);color:var(--on-brand)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid .full{grid-column:1/-1}
+/* ledger list */
+h2{font-size:18px;margin:28px 0 4px}
+.entry{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.entry .what{font-weight:600}
+.entry .meta{color:var(--muted);font-size:14px}
+.entry .amt{font-weight:700;white-space:nowrap;text-align:right}
+.entry .amt.income{color:var(--inc)}
+.entry .amt.expense{color:var(--exp)}
+.entry .del{display:block;margin-left:auto;background:none;color:var(--muted);font-size:13px;padding:4px 0;font-weight:400;text-decoration:underline}
+.empty{color:var(--muted);padding:16px 0}
+</style>
+</head>
+<body>
+<main>
+
+<section id="authView" hidden>
+  <h1>Money Tracker</h1>
+  <p>Log in or create an account to keep your income and expenses in one place.</p>
+  <form id="authForm" class="sheet" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+    <div class="row2">
+      <button class="primary" type="submit">Log in</button>
+      <button class="alt" type="button" id="signupBtn">Create account</button>
+    </div>
+    <button class="ghost" type="button" id="resetBtn">Forgot password?</button>
+    <p class="msg" id="authMsg" role="alert"></p>
+  </form>
+</section>
+
+<section id="appView" hidden>
+  <div class="bar"><span id="userEmail"></span><button id="logoutBtn">Log out</button></div>
+
+  <div class="balance">
+    <small>Net balance</small>
+    <div class="net" id="net">₹0</div>
+    <div class="split">
+      <div><small>Total income</small><b id="inc">₹0</b></div>
+      <div><small>Total expense</small><b id="exp">₹0</b></div>
+    </div>
+  </div>
+
+  <form id="txForm" class="sheet" novalidate>
+    <div class="seg" role="radiogroup" aria-label="Entry type">
+      <label><input type="radio" name="type" value="expense" checked><span>Expense</span></label>
+      <label><input type="radio" name="type" value="income"><span>Income</span></label>
+    </div>
+    <div class="grid">
+      <div><label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div>
+      <div><label for="method">Paid / received by</label>
+        <select id="method" name="method"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank transfer</option></select></div>
+      <div class="full"><label for="category">Category</label><input id="category" name="category" list="cats" required></div>
+      <div class="full"><label for="place" id="placeLabel">Where did you spend it?</label><input id="place" name="place"></div>
+      <div class="full"><label for="date">Date and time</label><input id="date" name="date" type="datetime-local" required></div>
+      <div class="full"><label for="note">Note</label><input id="note" name="note"></div>
+    </div>
+    <datalist id="cats"></datalist>
+    <p class="msg" id="formMsg" role="alert"></p>
+    <button class="primary" type="submit">Save entry</button>
+  </form>
+
+  <h2>Entries</h2>
+  <div id="list"></div>
+  <p class="msg" id="listMsg"></p>
+</section>
+
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, deleteDoc, doc, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBaaRLnWKHIzGEGAzXG_ax4VDBvUsO_OAk",
+  authDomain: "money-tracker-5cdbf.firebaseapp.com",
+  projectId: "money-tracker-5cdbf",
+  storageBucket: "money-tracker-5cdbf.firebasestorage.app",
+  messagingSenderId: "973143344085",
+  appId: "1:973143344085:web:47669035bb9a4e1e7eb35c"
+});
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const errs = {
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/email-already-in-use": "This email already has an account. Log in instead.",
+  "auth/weak-password": "Use a password with at least 6 characters.",
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+  "auth/network-request-failed": "No internet connection. Check it and try again."
+};
+const errText = e => errs[e.code] || "Something went wrong. Try again.";
+
+/* ---------- sign in / sign up ---------- */
+async function doAuth(signup) {
+  const form = $("authForm");
+  $("authMsg").textContent = "";
+  if (!form.reportValidity()) return;
+  const email = $("email").value.trim(), pw = $("password").value;
+  try {
+    if (signup) await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) { $("authMsg").textContent = errText(e); }
+}
+$("authForm").addEventListener("submit", e => { e.preventDefault(); doAuth(false); });
+$("signupBtn").addEventListener("click", () => doAuth(true));
+$("resetBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) { $("authMsg").textContent = "Enter your email first, then tap Forgot password."; return; }
+  try { await sendPasswordResetEmail(auth, email); $("authMsg").style.color = "var(--inc)"; $("authMsg").textContent = "Reset link sent. Check your email."; }
+  catch (e) { $("authMsg").style.color = ""; $("authMsg").textContent = errText(e); }
+});
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+
+/* ---------- entry form ---------- */
+const cats = {
+  expense: ["Food", "Rent", "Transport", "Bills", "Shopping", "Health", "Other"],
+  income: ["Salary", "Sales", "Gift", "Other"]
+};
+function setType(t) {
+  $("placeLabel").textContent = t === "income" ? "Where did it come from?" : "Where did you spend it?";
+  $("cats").innerHTML = cats[t].map(c => `<option value="${esc(c)}">`).join("");
+}
+document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", () => setType(r.value)));
+function resetForm() { $("txForm").reset(); $("date").value = nowLocal(); setType("expense"); }
+
+$("txForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const user = auth.currentUser;
+  if (!user) return;
+  const fd = new FormData(e.target);
+  const amount = parseFloat(fd.get("amount"));
+  $("formMsg").textContent = "";
+  if (!(amount > 0)) { $("formMsg").textContent = "Enter an amount greater than 0."; return; }
+  if (!String(fd.get("category")).trim()) { $("formMsg").textContent = "Enter a category."; return; }
+  const when = new Date(fd.get("date"));
+  if (isNaN(when)) { $("formMsg").textContent = "Pick a date and time."; return; }
+  addDoc(collection(db, "users", user.uid, "transactions"), {
+    type: fd.get("type"), amount, category: String(fd.get("category")).trim(),
+    method: fd.get("method"), place: String(fd.get("place")).trim(),
+    note: String(fd.get("note")).trim(), date: when
+  }).catch(err => { console.error(err); $("formMsg").textContent = "Could not save. Check your connection and try again."; });
+  resetForm();
+});
+
+/* ---------- list and totals ---------- */
+function render(items) {
+  let inc = 0, exp = 0;
+  for (const t of items) { if (t.type === "income") inc += t.amount; else exp += t.amount; }
+  $("net").textContent = fmt(inc - exp);
+  $("inc").textContent = fmt(inc);
+  $("exp").textContent = fmt(exp);
+  $("list").innerHTML = items.length ? items.map(t => {
+    const d = t.date && t.date.toDate ? t.date.toDate() : new Date();
+    const when = d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+    const meta = [when, t.method, t.place].filter(Boolean).map(esc).join(" · ");
+    return `<div class="entry"><div><div class="what">${esc(t.category)}</div><div class="meta">${meta}</div>${t.note ? `<div class="meta">${esc(t.note)}</div>` : ""}</div>
+      <div><div class="amt ${t.type === "income" ? "income" : "expense"}">${t.type === "income" ? "+" : "-"}${fmt(t.amount)}</div><button class="del" data-id="${esc(t.id)}">Delete</button></div></div>`;
+  }).join("") : `<div class="empty">No entries yet. Save your first income or expense above.</div>`;
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".del");
+  if (!b || !auth.currentUser) return;
+  if (confirm("Delete this entry?")) deleteDoc(doc(db, "users", auth.currentUser.uid, "transactions", b.dataset.id)).catch(console.error);
+});
+
+/* ---------- session ---------- */
+let unsub = null;
+onAuthStateChanged(auth, user => {
+  if (unsub) { unsub(); unsub = null; }
+  $("authView").hidden = !!user;
+  $("appView").hidden = !user;
+  if (!user) { $("authForm").reset(); return; }
+  $("userEmail").textContent = user.email;
+  resetForm();
+  const q = query(collection(db, "users", user.uid, "transactions"), orderBy("date", "desc"));
+  unsub = onSnapshot(q,
+    snap => { $("listMsg").textContent = ""; render(snap.docs.map(d => ({ id: d.id, ...d.data() }))); },
+    err => { console.error(err); $("listMsg").textContent = "Could not load entries. Check your connection and the Firestore rules."; });
+});
+</script>
+</body>
+      </html>
+      
