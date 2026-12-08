@@ -276,4 +276,175 @@ en: { home:"Home", money:"Money", calc:"Calculator", fix:"Corrections", profile:
   plan:"Planning", alertPay:"You have enough money to pay {n} ({a}).", propTotal:"Total value of your property", pName:"What is it? (e.g. Bitcoin, car)", pKind:"Kind", pVal:"Value (₹)",
   addProp:"Add property", pEmpty:"No property added yet.", changeVal:"Change value", newVal:"New value (₹)", k_vehicle:"Vehicle", k_crypto:"Crypto currency", k_gold:"Gold", k_land:"Land / house", k_other:"Other",
   lent:"I lent (to receive)", borrowed:"I borrowed (to pay)", person:"Person's name", addDebt:"Add debt", settle_lent:"Mark as received", settle_borrowed:"Mark as paid", settled:"Settled", dEmpty:"Nothing here yet.",
-  shop:"Shopping", trip:"Trip", item:"Item", qty:"Quantity", unit:"Unit", u_kg:"kg", u_litre:"litre", u_piece:"piece", shopAt:"Where
+  shop:"Shopping", trip:"Trip", item:"Item", qty:"Quantity", unit:"Unit", u_kg:"kg", u_litre:"litre", u_piece:"piece", shopAt:"Where to buy from", price:"Planned price (₹)",
+  promptDisc:"Discount in ₹ (leave empty if none)", tripTo:"Where to", tripWhen:"When", tripCost:"Budget (₹)", tripHow:"How (bus, train, car...)", tripWith:"With whom", addPlan:"Add plan",
+  bought:"Bought", tripDone:"Trip done", planned:"Plans", done:"Done", confirmTrip:"Confirm? This adds a trip expense.", pEmptyPlan:"No plans yet.", eName:"Enter a name.", eDisc:"Discount must be less than the price.", noteText:"Note: record every income and expense as soon as it happens.", property:"Property", debts:"Debts",
+  accounts:"Accounts", journal:"Journal entry", bsheet:"Balance sheets", net:"Net balance", tinc:"Total income", texp:"Total expense",
+  exp:"Expense", inc:"Income", amount:"Amount (₹)", method:"Paid / received by", category:"Category", placeExp:"Where did you spend it?",
+  placeInc:"Where did it come from?", date:"Date and time", noteLbl:"Note", save:"Save entry", update:"Update entry", cancel:"Cancel",
+  entries:"Entries", empty:"No entries yet.", edit:"Edit", del:"Delete", confirmDel:"Delete this entry?", soon:"This section is coming soon.",
+  back:"Back to Home", name:"Name", email:"Email", password:"Password", login:"Log in", signup:"Create account", forgot:"Forgot password?",
+  logout:"Log out", saveName:"Save name", curPw:"Current password", newPw:"New password", changePw:"Change password",
+  calcSoon:"Calculator and converters are coming soon.", fixHelp:"Tap Edit to fix a wrong entry, or Delete to remove it.",
+  eCred:"Wrong email or password.", eExists:"This email already has an account. Log in instead.", eWeak:"Use a password with at least 6 characters.",
+  eMail:"Enter a valid email address.", eNet:"No internet connection.", eMany:"Too many attempts. Try again later.", eGen:"Something went wrong. Try again.",
+  resetSent:"Reset link sent. Check your email.", needEmail:"Enter your email first.", eAmt:"Enter an amount greater than 0.", eCat:"Enter a category.",
+  eDate:"Pick a date and time.", eSave:"Could not save. Check your connection.", eLoad:"Could not load entries.", nameSaved:"Name saved.", pwDone:"Password changed.", pwFill:"Fill both password fields." },
+ml: { home:"ഹോം", money:"പണം", calc:"കാൽക്കുലേറ്റർ", fix:"തിരുത്തൽ", profile:"പ്രൊഫൈൽ", hi:"ഹായ്", dark:"ഡാർക്ക്", light:"ലൈറ്റ്",
+  appName:"മണി ട്രാക്കർ", moneyDesc:"താങ്കളുടെ കൈവശമുള്ള ആസ്തികളെ സംബന്ധിച്ചുള്ള കണക്കുകൾ രേഖപ്പെടുത്താനുള്ളതാണ്.", holdings:"കയ്യിലുള്ളത്", openBal:"തുടക്ക ബാലൻസ് ചേർക്കുക", m_Cash:"കയ്യിലെ പണം", m_UPI:"UPI", m_Card:"കാർഡ്", m_Bank:"ബാങ്ക് ട്രാൻസ്ഫർ", tabCalc:"കാൽക്കുലേറ്റർ", tabConv:"കൺവേർട്ടർ", cvType:"എന്ത് മാറ്റണം", amount2:"അളവ്", from:"ഇതിൽ നിന്ന്", to:"ഇതിലേക്ക്", result:"ഫലം", cv_currency:"പണം (കറൻസി)", cv_length:"നീളം", cv_weight:"ഭാരം", cv_area:"വിസ്തീർണം", ratesAt:"നിരക്ക് തീയതി", ratesNone:"കറൻസി നിരക്കുകൾ ആദ്യം എടുക്കാൻ ഇൻ്റർനെറ്റ് വേണം.",
+  jHelp:"ഓരോ എൻട്രിയിലും ഡെബിറ്റും ക്രെഡിറ്റും തുല്യമായിരിക്കണം.", dateOnly:"തീയതി", narr:"വിവരണം (എന്താണ് സംഭവിച്ചത്)", acct:"അക്കൗണ്ട്", dr:"ഡെബിറ്റ്", cr:"ക്രെഡിറ്റ്", addLine:"വരി ചേർക്കുക",
+  tDr:"ആകെ ഡെബിറ്റ്", tCr:"ആകെ ക്രെഡിറ്റ്", saveJ:"ജേണൽ എൻട്രി സേവ് ചെയ്യുക", newAcct:"പുതിയ അക്കൗണ്ട്", acctName:"അക്കൗണ്ടിൻ്റെ പേര്", acctType:"തരം", addAcct:"അക്കൗണ്ട് ചേർക്കുക",
+  stdAcct:"സാധാരണ അക്കൗണ്ടുകൾ ചേർക്കുക", t_asset:"ആസ്തികൾ", t_liability:"ബാധ്യതകൾ", t_equity:"മൂലധനം", t_income:"വരുമാനം", t_expense:"ചെലവുകൾ",
+  jList:"ജേണൽ എൻട്രികൾ", jEmpty:"ഇതുവരെ ജേണൽ എൻട്രികൾ ഇല്ല.", jErrLines:"ഓരോ വരിയിലും അക്കൗണ്ടും, ഡെബിറ്റോ ക്രെഡിറ്റോ ഏതെങ്കിലും ഒന്നിൽ തുകയും വേണം.",
+  jErrBal:"ആകെ ഡെബിറ്റും ആകെ ക്രെഡിറ്റും തുല്യമായിരിക്കണം.", bsDate:"ഈ തീയതി വരെ", profit:"ഇതുവരെയുള്ള ലാഭം / നഷ്ടം", totAssets:"ആകെ ആസ്തികൾ", totLE:"ബാധ്യതകൾ + മൂലധനം",
+  bsOk:"ബാലൻസ് ഷീറ്റ് ശരിയാണ്.", bsDiff:"വ്യത്യാസം:", bsNone:"ഈ തീയതി വരെ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.",
+  plan:"പ്ലാനിംഗ്", alertPay:"{n}-ന് നൽകാനുള്ള പണം ({a}) താങ്കളുടെ പക്കൽ ഉണ്ട്.", propTotal:"താങ്കളുടെ സ്വത്തുക്കളുടെ ആകെ മൂല്യം", pName:"എന്താണ്? (ഉദാ: ബിറ്റ്കോയിൻ, കാർ)", pKind:"തരം", pVal:"മൂല്യം (₹)",
+  addProp:"സ്വത്ത് ചേർക്കുക", pEmpty:"ഇതുവരെ സ്വത്തുക്കൾ ചേർത്തിട്ടില്ല.", changeVal:"മൂല്യം മാറ്റുക", newVal:"പുതിയ മൂല്യം (₹)", k_vehicle:"വാഹനം", k_crypto:"ക്രിപ്റ്റോ കറൻസി", k_gold:"സ്വർണം", k_land:"ഭൂമി / വീട്", k_other:"മറ്റുള്ളവ",
+  lent:"ഞാൻ കടം കൊടുത്തത് (കിട്ടാനുള്ളത്)", borrowed:"ഞാൻ കടം വാങ്ങിയത് (കൊടുക്കാനുള്ളത്)", person:"ആളുടെ പേര്", addDebt:"കടം ചേർക്കുക", settle_lent:"കിട്ടി എന്ന് അടയാളപ്പെടുത്തുക", settle_borrowed:"കൊടുത്തു എന്ന് അടയാളപ്പെടുത്തുക", settled:"തീർത്തു", dEmpty:"ഇവിടെ ഒന്നുമില്ല.",
+  shop:"ഷോപ്പിംഗ്", trip:"യാത്ര", item:"സാധനം", qty:"അളവ്", unit:"യൂണിറ്റ്", u_kg:"കിലോ", u_litre:"ലിറ്റർ", u_piece:"എണ്ണം", shopAt:"എവിടെ നിന്ന് വാങ്ങണം", price:"വാങ്ങാനുള്ള വില (₹)",
+  promptDisc:"ഡിസ്കൗണ്ട് എത്ര രൂപ? (ഇല്ലെങ്കിൽ ഒഴിച്ചിടുക)", tripTo:"എവിടേക്ക്", tripWhen:"എപ്പോൾ", tripCost:"ബജറ്റ് (₹)", tripHow:"എങ്ങനെ (ബസ്, ട്രെയിൻ, കാർ...)", tripWith:"ആരുടെ കൂടെ", addPlan:"പ്ലാൻ ചേർക്കുക",
+  bought:"വാങ്ങി", tripDone:"യാത്ര പോയി", planned:"പ്ലാനുകൾ", done:"കഴിഞ്ഞു", confirmTrip:"സ്ഥിരീകരിക്കട്ടെ? ഒരു യാത്രാ ചെലവ് ചേർക്കും.", pEmptyPlan:"ഇതുവരെ പ്ലാനുകൾ ഇല്ല.", eName:"ഒരു പേര് നൽകൂ.", eDisc:"ഡിസ്കൗണ്ട് വിലയേക്കാൾ കുറവായിരിക്കണം.", noteText:"കുറിപ്പ്: ഓരോ വരവും ചെലവും നടന്ന ഉടനെ രേഖപ്പെടുത്തൂ.", property:"സ്വത്ത്", debts:"കടങ്ങൾ",
+  accounts:"അക്കൗണ്ടുകൾ", journal:"ജേണൽ എൻട്രി", bsheet:"ബാലൻസ് ഷീറ്റുകൾ", net:"ആകെ ബാലൻസ്", tinc:"ആകെ വരവ്", texp:"ആകെ ചെലവ്",
+  exp:"ചെലവ്", inc:"വരവ്", amount:"തുക (₹)", method:"എങ്ങനെ കൊടുത്തു / കിട്ടി", category:"വിഭാഗം", placeExp:"എവിടെ ചെലവാക്കി?",
+  placeInc:"എവിടെ നിന്ന് കിട്ടി?", date:"തീയതിയും സമയവും", noteLbl:"കുറിപ്പ്", save:"സേവ് ചെയ്യുക", update:"അപ്ഡേറ്റ് ചെയ്യുക", cancel:"റദ്ദാക്കുക",
+  entries:"ഇടപാടുകൾ", empty:"ഇതുവരെ ഇടപാടുകൾ ഇല്ല.", edit:"തിരുത്തുക", del:"ഡിലീറ്റ്", confirmDel:"ഈ ഇടപാട് ഡിലീറ്റ് ചെയ്യണോ?", soon:"ഈ ഭാഗം ഉടൻ വരും.",
+  back:"ഹോമിലേക്ക്", name:"പേര്", email:"ഇമെയിൽ", password:"പാസ്‌വേഡ്", login:"ലോഗിൻ", signup:"അക്കൗണ്ട് ഉണ്ടാക്കുക", forgot:"പാസ്‌വേഡ് മറന്നോ?",
+  logout:"ലോഗ് ഔട്ട്", saveName:"പേര് സേവ് ചെയ്യുക", curPw:"ഇപ്പോഴത്തെ പാസ്‌വേഡ്", newPw:"പുതിയ പാസ്‌വേഡ്", changePw:"പാസ്‌വേഡ് മാറ്റുക",
+  calcSoon:"കാൽക്കുലേറ്ററും കൺവേർട്ടറുകളും ഉടൻ വരും.", fixHelp:"തെറ്റായ ഇടപാട് തിരുത്താൻ 'തിരുത്തുക', നീക്കാൻ 'ഡിലീറ്റ്' അമർത്തുക.",
+  eCred:"ഇമെയിലോ പാസ്‌വേഡോ തെറ്റാണ്.", eExists:"ഈ ഇമെയിലിൽ അക്കൗണ്ട് ഉണ്ട്. ലോഗിൻ ചെയ്യൂ.", eWeak:"പാസ്‌വേഡിന് കുറഞ്ഞത് 6 അക്ഷരം വേണം.",
+  eMail:"ശരിയായ ഇമെയിൽ നൽകൂ.", eNet:"ഇൻ്റർനെറ്റ് ഇല്ല.", eMany:"ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് കഴിഞ്ഞ് ശ്രമിക്കൂ.", eGen:"എന്തോ പിശക് പറ്റി. വീണ്ടും ശ്രമിക്കൂ.",
+  resetSent:"റീസെറ്റ് ലിങ്ക് അയച്ചു. ഇമെയിൽ നോക്കൂ.", needEmail:"ആദ്യം ഇമെയിൽ നൽകൂ.", eAmt:"0-ൽ കൂടുതൽ തുക നൽകൂ.", eCat:"വിഭാഗം നൽകൂ.",
+  eDate:"തീയതിയും സമയവും തിരഞ്ഞെടുക്കൂ.", eSave:"സേവ് ചെയ്യാൻ പറ്റിയില്ല. ഇൻ്റർനെറ്റ് നോക്കൂ.", eLoad:"ഇടപാടുകൾ എടുക്കാൻ പറ്റിയില്ല.", nameSaved:"പേര് സേവ് ചെയ്തു.", pwDone:"പാസ്‌വേഡ് മാറ്റി.", pwFill:"രണ്ട് പാസ്‌വേഡ് ഫീൽഡുകളും പൂരിപ്പിക്കൂ." }
+};
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+let lang = store.get("lang") === "ml" ? "ml" : "en";
+const t = k => L[lang][k] ?? L.en[k] ?? k;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const authErr = e => ({ "auth/invalid-credential":"eCred", "auth/wrong-password":"eCred", "auth/email-already-in-use":"eExists", "auth/weak-password":"eWeak", "auth/invalid-email":"eMail", "auth/network-request-failed":"eNet", "auth/too-many-requests":"eMany" }[e.code] || "eGen");
+const say = (id, key, ok) => { const el = $(id); el.textContent = key ? t(key) : ""; el.classList.toggle("ok", !!ok); };
+
+/* ---------- theme, language, screens ---------- */
+const mKey = { "Cash":"m_Cash", "UPI":"m_UPI", "Card":"m_Card", "Bank transfer":"m_Bank" };
+let netBal = 0, items = [], editId = null, view = "authView", soonKey = "";
+const root = document.documentElement;
+root.dataset.theme = store.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("themeBtn").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set("theme", root.dataset.theme); applyLang(); };
+$("langBtn").onclick = () => { lang = lang === "en" ? "ml" : "en"; store.set("lang", lang); applyLang(); };
+
+const views = ["authView","home","money","calc","fix","profile","journal","bsheet","property","debts","plan","soon"];
+function show(v) {
+  view = v;
+  views.forEach(x => $(x).hidden = x !== v);
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.go === v));
+  scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"), s = e.target.closest("[data-soon]");
+  if (g) { if (g.dataset.go !== "money") cancelEdit(); show(g.dataset.go); }
+  else if (s) { soonKey = s.dataset.soon; $("soonTitle").textContent = t(soonKey); show("soon"); }
+});
+
+function setType(tp) {
+  $("placeLabel").textContent = t(tp === "income" ? "placeInc" : "placeExp");
+  $("cats").innerHTML = (tp === "income" ? ["Opening balance","Salary","Sales","Gift","Other"] : ["Food","Rent","Transport","Bills","Shopping","Health","Other"]).map(c => `<option value="${c}">`).join("");
+}
+document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", () => setType(r.value)));
+const curType = () => document.querySelector('input[name="type"]:checked').value;
+
+function updateHi() {
+  const u = auth.currentUser;
+  $("hi").textContent = u ? `${t("hi")} ${u.displayName || u.email.split("@")[0]}` : t("appName");
+}
+function applyLang() {
+  root.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $("langBtn").textContent = lang === "en" ? "മലയാളം" : "English";
+  $("themeBtn").textContent = t(root.dataset.theme === "dark" ? "light" : "dark");
+  $("saveBtn").textContent = t(editId ? "update" : "save");
+  if (soonKey) $("soonTitle").textContent = t(soonKey);
+  setType(curType()); updateHi(); render(); buildCats(); convert(); refreshJ(); refreshX();
+}
+
+/* ---------- sign in / account ---------- */
+async function doAuth(signup) {
+  say("authMsg", "");
+  if (!$("authForm").reportValidity()) return;
+  const email = $("email").value.trim(), pw = $("password").value, name = $("aname").value.trim();
+  try {
+    if (signup) { const c = await createUserWithEmailAndPassword(auth, email, pw); if (name) { await updateProfile(c.user, { displayName: name }); updateHi(); } }
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) { say("authMsg", authErr(e)); }
+}
+$("authForm").onsubmit = e => { e.preventDefault(); doAuth(false); };
+$("signupBtn").onclick = () => doAuth(true);
+$("resetBtn").onclick = async () => {
+  const email = $("email").value.trim();
+  if (!email) return say("authMsg", "needEmail");
+  try { await sendPasswordResetEmail(auth, email); say("authMsg", "resetSent", true); } catch (e) { say("authMsg", authErr(e)); }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+$("nameBtn").onclick = async () => {
+  try { await updateProfile(auth.currentUser, { displayName: $("pname").value.trim() }); updateHi(); say("nameMsg", "nameSaved", true); } catch (e) { say("nameMsg", "eGen"); }
+};
+$("pwForm").onsubmit = async e => {
+  e.preventDefault();
+  const cur = $("curPw").value, nw = $("newPw").value, u = auth.currentUser;
+  if (!cur || !nw) return say("pwMsg", "pwFill");
+  if (nw.length < 6) return say("pwMsg", "eWeak");
+  try {
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, cur));
+    await updatePassword(u, nw);
+    $("pwForm").reset(); say("pwMsg", "pwDone", true);
+  } catch (err) { say("pwMsg", authErr(err)); }
+};
+
+/* ---------- entries: add, edit, delete ---------- */
+const txCol = () => collection(db, "users", auth.currentUser.uid, "transactions");
+function resetForm() {
+  editId = null; $("txForm").reset(); $("date").value = nowLocal(); $("cancelBtn").hidden = true;
+  $("saveBtn").textContent = t("save"); setType("expense"); say("formMsg", "");
+}
+const cancelEdit = () => { if (editId) resetForm(); };
+$("cancelBtn").onclick = resetForm;
+$("openBtn").onclick = () => {
+  cancelEdit();
+  document.querySelector('input[name="type"][value="income"]').checked = true; setType("income");
+  $("category").value = "Opening balance";
+  $("txForm").scrollIntoView({ behavior: "smooth" }); $("amount").focus();
+};
+
+$("txForm").onsubmit = e => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  const fd = new FormData(e.target), amount = parseFloat(fd.get("amount")), category = String(fd.get("category")).trim(), when = new Date(fd.get("date"));
+  if (!(amount > 0)) return say("formMsg", "eAmt");
+  if (!category) return say("formMsg", "eCat");
+  if (isNaN(when)) return say("formMsg", "eDate");
+  const data = { type: fd.get("type"), amount, category, method: fd.get("method"), place: String(fd.get("place")).trim(), note: String(fd.get("note")).trim(), date: when };
+  const job = editId ? updateDoc(doc(txCol(), editId), data) : addDoc(txCol(), data);
+  job.catch(err => { console.error(err); say("formMsg", "eSave"); });
+  resetForm();
+};
+function startEdit(id) {
+  const x = items.find(i => i.id === id); if (!x) return;
+  editId = id;
+  document.querySelector(`input[name="type"][value="${x.type}"]`).checked = true; setType(x.type);
+  $("amount").value = x.amount; $("category").value = x.category; $("place").value = x.place || ""; $("note").value = x.note || "";
+  $("method").value = x.method;
+  const d = x.date.toDate(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("date").value = d.toISOString().slice(0, 16);
+  $("saveBtn").textContent = t("update"); $("cancelBtn").hidden = false; say("formMsg", ""); show("money");
+}
+$("fixList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "edit") startEdit(b.dataset.id);
+  else if (confirm(t("confirmDel"))) deleteDoc(doc(txCol(), b.dataset.id)).catch(console.error);
+});
+
+/* ---------- drawing the lists ---------- */
+function row(x, actions) {
+  const d = x.date && x.date.toDate ? x.date.toDate() : new Date();
+  const when = d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const meta = [when, x.method, x.place].filter(Boolean).map(esc).join(" · ");
