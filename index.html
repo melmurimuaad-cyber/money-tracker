@@ -454,3 +454,132 @@ $("cvCat").onchange = () => { fillUnits(); convert(); };
 ["cvAmt","cvFrom","cvTo"].forEach(id => $(id).addEventListener("input", convert));
 document.querySelectorAll('input[name="ctab"]').forEach(r => r.addEventListener("change", () => {
   const v = document.querySelector('input[name="ctab"]:checked').value;
+$("kcalc").hidden = v !== "kcalc"; $("conv").hidden = v !== "conv";
+  if (v === "conv") loadRates();
+}));
+
+/* ---------- journal and balance sheet ---------- */
+const TYPES = ["asset","liability","equity","income","expense"];
+const STD = [["cash","Cash","asset"],["bank","Bank","asset"],["loans","Loans payable","liability"],["capital","Capital","equity"],["sales","Sales","income"],["otherinc","Other income","income"],["food","Food","expense"],["rent","Rent","expense"],["transport","Transport","expense"],["bills","Bills","expense"]];
+let accounts = [], jItems = [];
+const accCol = () => collection(db, "users", auth.currentUser.uid, "accounts");
+const jCol = () => collection(db, "users", auth.currentUser.uid, "journal");
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+function accOptions(sel) {
+  const v = sel.value;
+  sel.innerHTML = `<option value="">${esc(t("acct"))}</option>` + TYPES.map(ty => {
+    const l = accounts.filter(a => a.type === ty);
+    return l.length ? `<optgroup label="${esc(t("t_" + ty))}">${l.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>` : "";
+  }).join("");
+  sel.value = v;
+}
+function addLineRow() {
+  const r = document.createElement("div"); r.className = "jline";
+  r.innerHTML = `<select class="jacc"></select><input class="jdr" type="number" inputmode="decimal" min="0" step="0.01"><input class="jcr" type="number" inputmode="decimal" min="0" step="0.01">`;
+  $("jLines").appendChild(r); accOptions(r.querySelector("select")); linePH();
+}
+function linePH() { document.querySelectorAll(".jline").forEach(r => { r.querySelector(".jdr").placeholder = t("dr"); r.querySelector(".jcr").placeholder = t("cr"); }); }
+function jTotals() {
+  let d = 0, c = 0;
+  document.querySelectorAll(".jline").forEach(r => { d += parseFloat(r.querySelector(".jdr").value) || 0; c += parseFloat(r.querySelector(".jcr").value) || 0; });
+  $("jdr").textContent = fmt(d); $("jcr").textContent = fmt(c);
+}
+function resetJ() {
+  $("jLines").innerHTML = ""; addLineRow(); addLineRow();
+  $("jnarr").value = ""; $("jdate").value = today(); say("jMsg", ""); jTotals();
+}
+$("jLines").addEventListener("input", e => {
+  const r = e.target.closest(".jline");
+  if (r && e.target.classList.contains("jdr") && e.target.value) r.querySelector(".jcr").value = "";
+  if (r && e.target.classList.contains("jcr") && e.target.value) r.querySelector(".jdr").value = "";
+  jTotals();
+});
+$("addLine").onclick = addLineRow;
+$("jForm").onsubmit = e => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  const lines = []; let dr = 0, cr = 0;
+  for (const r of document.querySelectorAll(".jline")) {
+    const id = r.querySelector(".jacc").value, d = parseFloat(r.querySelector(".jdr").value) || 0, c = parseFloat(r.querySelector(".jcr").value) || 0;
+    if (!id && !d && !c) continue;
+    const a = accounts.find(x => x.id === id);
+    if (!a || (d > 0) === (c > 0)) return say("jMsg", "jErrLines");
+    lines.push({ accId: id, name: a.name, type: a.type, debit: d, credit: c }); dr += d; cr += c;
+  }
+  if (lines.length < 2) return say("jMsg", "jErrLines");
+  if (dr <= 0 || Math.abs(dr - cr) > 0.005) return say("jMsg", "jErrBal");
+  const when = new Date($("jdate").value + "T12:00:00");
+  if (isNaN(when)) return say("jMsg", "eDate");
+  addDoc(jCol(), { date: when, narration: $("jnarr").value.trim(), lines }).catch(err => { console.error(err); say("jMsg", "eSave"); });
+  resetJ();
+};
+$("addAcct").onclick = () => {
+  const name = $("anm").value.trim(); if (!name || !auth.currentUser) return;
+  addDoc(accCol(), { name, type: $("aty").value }).catch(console.error); $("anm").value = "";
+};
+$("stdAcct").onclick = () => { if (auth.currentUser) STD.forEach(([id, name, type]) => setDoc(doc(accCol(), id), { name, type }).catch(console.error)); };
+$("jList").addEventListener("click", e => {
+  const b = e.target.closest("[data-jdel]");
+  if (b && confirm(t("confirmDel"))) deleteDoc(doc(jCol(), b.dataset.jdel)).catch(console.error);
+});
+
+function bsCompute(list, end) {
+  const bal = {};
+  for (const j of list) {
+    if (j.date.toDate() > end) continue;
+    for (const l of j.lines) {
+      if (!bal[l.accId]) bal[l.accId] = { name: l.name, type: l.type, v: 0 };
+      bal[l.accId].v += (l.type === "asset" || l.type === "expense") ? l.debit - l.credit : l.credit - l.debit;
+    }
+  }
+  const by = ty => Object.values(bal).filter(x => x.type === ty && Math.abs(x.v) >= 0.005);
+  const sum = l => l.reduce((a, x) => a + x.v, 0);
+  const A = by("asset"), Li = by("liability"), Eq = by("equity"), profit = sum(by("income")) - sum(by("expense"));
+  return { A, Li, Eq, profit, tA: sum(A), tL: sum(Li), tE: sum(Eq) + profit };
+}
+function renderBS() {
+  if (!$("bsd").value) $("bsd").value = today();
+  const r = bsCompute(jItems, new Date($("bsd").value + "T23:59:59"));
+  if (!r.A.length && !r.Li.length && !r.Eq.length && Math.abs(r.profit) < 0.005) { $("bsOut").innerHTML = `<div class="empty">${t("bsNone")}</div>`; return; }
+  const rows = l => l.map(x => `<div class="hold"><span>${esc(x.name)}</span><b>${fmt(x.v)}</b></div>`).join("");
+  const tot = (k, v) => `<div class="hold tot"><span>${t(k)}</span><b>${fmt(v)}</b></div>`;
+  const diff = r.tA - (r.tL + r.tE);
+  $("bsOut").innerHTML =
+    `<div class="sheet"><b>${t("t_asset")}</b>${rows(r.A)}${tot("totAssets", r.tA)}</div>` +
+    `<div class="sheet"><b>${t("t_liability")}</b>${rows(r.Li)}</div>` +
+    `<div class="sheet"><b>${t("t_equity")}</b>${rows(r.Eq)}<div class="hold"><span>${t("profit")}</span><b>${fmt(r.profit)}</b></div></div>` +
+    `<div class="sheet">${tot("totLE", r.tL + r.tE)}<p class="msg ${Math.abs(diff) < 0.005 ? "ok" : ""}">${Math.abs(diff) < 0.005 ? t("bsOk") : `${t("bsDiff")} ${fmt(diff)}`}</p></div>`;
+}
+$("bsd").addEventListener("input", renderBS);
+
+function refreshJ() {
+  document.querySelectorAll(".jacc").forEach(accOptions); linePH();
+  $("aty").innerHTML = TYPES.map(ty => `<option value="${ty}">${t("t_" + ty)}</option>`).join("");
+  $("jList").innerHTML = jItems.length ? jItems.slice(0, 30).map(j => {
+    const d = j.date && j.date.toDate ? j.date.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const ls = j.lines.map(l => `<div class="meta">${l.debit > 0 ? "Dr" : "Cr"} ${esc(l.name)} · ${fmt(l.debit > 0 ? l.debit : l.credit)}</div>`).join("");
+    return `<div class="entry"><div><div class="what">${esc(j.narration || "-")}</div><div class="meta">${d}</div>${ls}</div><div class="acts"><button data-jdel="${esc(j.id)}">${t("del")}</button></div></div>`;
+  }).join("") : `<div class="empty">${t("jEmpty")}</div>`;
+  renderBS();
+}
+resetJ();
+
+/* ---------- session ---------- */
+let unsub = null, unsubA = null, unsubJ = null;
+onAuthStateChanged(auth, user => {
+  [unsub, unsubA, unsubJ].forEach(f => f && f()); unsub = unsubA = unsubJ = null;
+  $("nav").hidden = !user;
+  if (!user) { items = []; accounts = []; jItems = []; $("authForm").reset(); show("authView"); applyLang(); return; }
+  $("pEmail").textContent = user.email; $("pname").value = user.displayName || "";
+  resetForm(); updateHi(); show("home");
+  unsub = onSnapshot(query(txCol(), orderBy("date", "desc")),
+    snap => { items = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
+    err => { console.error(err); $("recent").innerHTML = `<div class="msg">${t("eLoad")}</div>`; });
+  unsubA = onSnapshot(query(accCol(), orderBy("name")), snap => { accounts = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
+  unsubJ = onSnapshot(query(jCol(), orderBy("date", "desc")), snap => { jItems = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
+});
+applyLang();
+</script>
+</body>
+</html>
