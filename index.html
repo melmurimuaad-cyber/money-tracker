@@ -448,3 +448,310 @@ function row(x, actions) {
   const d = x.date && x.date.toDate ? x.date.toDate() : new Date();
   const when = d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
   const meta = [when, x.method, x.place].filter(Boolean).map(esc).join(" · ");
+const inc = x.type === "income";
+  return `<div class="entry"><div><div class="what">${esc(x.category)}</div><div class="meta">${meta}</div>${x.note ? `<div class="meta">${esc(x.note)}</div>` : ""}</div>
+    <div><div class="amt ${inc ? "income" : "expense"}">${inc ? "+" : "-"}${fmt(x.amount)}</div>${actions ? `<div class="acts"><button data-act="edit" data-id="${esc(x.id)}">${t("edit")}</button><button data-act="del" data-id="${esc(x.id)}">${t("del")}</button></div>` : ""}</div></div>`;
+}
+function render() {
+  let inc = 0, exp = 0;
+  for (const x of items) { if (x.type === "income") inc += x.amount; else exp += x.amount; }
+  $("netv").textContent = fmt(inc - exp); $("incv").textContent = fmt(inc); $("expv").textContent = fmt(exp); netBal = inc - exp; renderAlerts();
+  const hb = { "Cash":0, "UPI":0, "Card":0, "Bank transfer":0 };
+  for (const x of items) hb[x.method] = (hb[x.method] || 0) + (x.type === "income" ? x.amount : -x.amount);
+  $("holdList").innerHTML = Object.entries(hb).map(([m, v]) => `<div class="hold"><span>${mKey[m] ? t(mKey[m]) : esc(m)}</span><b class="${v < 0 ? "neg" : ""}">${fmt(v)}</b></div>`).join("");
+  const none = `<div class="empty">${t("empty")}</div>`;
+  $("recent").innerHTML = items.length ? items.slice(0, 10).map(x => row(x, false)).join("") : none;
+  $("fixList").innerHTML = items.length ? items.map(x => row(x, true)).join("") : none;
+}
+
+/* ---------- calculator ---------- */
+let cur = "0", acc = null, op = null, fresh = false;
+const OPS = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => b === 0 ? NaN : a / b };
+const num = n => isFinite(n) ? String(+n.toFixed(10)) : "Error";
+function press(k) {
+  if (cur === "Error") { cur = "0"; acc = null; op = null; fresh = false; }
+  if (/^\d$/.test(k)) { cur = (cur === "0" || fresh) ? k : cur + k; fresh = false; }
+  else if (k === ".") { if (fresh) { cur = "0."; fresh = false; } else if (!cur.includes(".")) cur += "."; }
+  else if (k === "C") { cur = "0"; acc = null; op = null; fresh = false; }
+  else if (k === "⌫") { cur = (cur.length > 1 && !fresh) ? cur.slice(0, -1) : "0"; }
+  else if (k === "%") { cur = num(parseFloat(cur) / 100); fresh = true; }
+  else if (k === "=") { if (op !== null) { cur = num(OPS[op](acc, parseFloat(cur))); acc = null; op = null; fresh = true; } }
+  else { if (op !== null && !fresh) cur = num(OPS[op](acc, parseFloat(cur))); acc = parseFloat(cur); op = k; fresh = true; }
+  $("dMain").textContent = cur; $("dSub").textContent = (op !== null && isFinite(acc)) ? `${num(acc)} ${op}` : "";
+}
+$("keys").innerHTML = ["C","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","="].map(k => `<button data-k="${k}" class="${"÷×−+=".includes(k) ? "op" : ""} ${k === "0" ? "zero" : ""}">${k}</button>`).join("");
+$("keys").onclick = e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); };
+
+/* ---------- converters ---------- */
+const UNITS = {
+  length: { mm: .001, cm: .01, m: 1, km: 1000, inch: .0254, ft: .3048, yd: .9144, mile: 1609.344 },
+  weight: { g: .001, kg: 1, quintal: 100, tonne: 1000, oz: .028349523125, lb: .45359237, "pavan (8 g)": .008 },
+  area: { "sq ft": .09290304, "sq m": 1, "sq yd": .83612736, cent: 40.4685642, acre: 4046.8564224, hectare: 10000 }
+};
+const CUR = ["INR","USD","AED","SAR","QAR","KWD","OMR","BHD","EUR","GBP","SGD","MYR","AUD","CAD"];
+let rates = null, ratesTime = 0;
+try { const r = JSON.parse(store.get("rates") || "null"); if (r) { rates = r.rates; ratesTime = r.time; } } catch {}
+async function loadRates() {
+  if (rates && Date.now() - ratesTime < 6 * 3600e3) return convert();
+  try {
+    const j = await (await fetch("https://open.er-api.com/v6/latest/INR")).json();
+    if (j.result === "success") { rates = j.rates; ratesTime = Date.now(); store.set("rates", JSON.stringify({ rates, time: ratesTime })); }
+  } catch {}
+  convert();
+}
+function buildCats() {
+  const sel = $("cvCat"), v = sel.value || "currency";
+  sel.innerHTML = ["currency","length","weight","area"].map(k => `<option value="${k}">${t("cv_" + k)}</option>`).join("");
+  sel.value = v;
+  if (!$("cvFrom").options.length) fillUnits();
+}
+function fillUnits() {
+  const c = $("cvCat").value, list = c === "currency" ? CUR : Object.keys(UNITS[c]);
+  const opts = list.map(u => `<option>${esc(u)}</option>`).join("");
+  $("cvFrom").innerHTML = opts; $("cvTo").innerHTML = opts; $("cvTo").selectedIndex = 1;
+}
+function convert() {
+  const c = $("cvCat").value, a = parseFloat($("cvAmt").value), f = $("cvFrom").value, to = $("cvTo").value;
+  let out = NaN, note = "";
+  if (c === "currency") {
+    if (rates && rates[f] && rates[to]) { out = a / rates[f] * rates[to]; note = `${t("ratesAt")} ${new Date(ratesTime).toLocaleDateString("en-IN")}`; }
+    else note = t("ratesNone");
+  } else out = a * UNITS[c][f] / UNITS[c][to];
+  $("cvOut").textContent = isFinite(out) ? `${out.toLocaleString("en-IN", { maximumFractionDigits: 6 })} ${to}` : "-";
+  $("cvNote").textContent = note;
+}
+$("cvCat").onchange = () => { fillUnits(); convert(); };
+["cvAmt","cvFrom","cvTo"].forEach(id => $(id).addEventListener("input", convert));
+document.querySelectorAll('input[name="ctab"]').forEach(r => r.addEventListener("change", () => {
+  const v = document.querySelector('input[name="ctab"]:checked').value;
+  $("kcalc").hidden = v !== "kcalc"; $("conv").hidden = v !== "conv";
+  if (v === "conv") loadRates();
+}));
+
+/* ---------- journal and balance sheet ---------- */
+const TYPES = ["asset","liability","equity","income","expense"];
+const STD = [["cash","Cash","asset"],["bank","Bank","asset"],["loans","Loans payable","liability"],["capital","Capital","equity"],["sales","Sales","income"],["otherinc","Other income","income"],["food","Food","expense"],["rent","Rent","expense"],["transport","Transport","expense"],["bills","Bills","expense"]];
+let accounts = [], jItems = [];
+const accCol = () => collection(db, "users", auth.currentUser.uid, "accounts");
+const jCol = () => collection(db, "users", auth.currentUser.uid, "journal");
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+function accOptions(sel) {
+  const v = sel.value;
+  sel.innerHTML = `<option value="">${esc(t("acct"))}</option>` + TYPES.map(ty => {
+    const l = accounts.filter(a => a.type === ty);
+    return l.length ? `<optgroup label="${esc(t("t_" + ty))}">${l.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</optgroup>` : "";
+  }).join("");
+  sel.value = v;
+}
+function addLineRow() {
+  const r = document.createElement("div"); r.className = "jline";
+  r.innerHTML = `<select class="jacc"></select><input class="jdr" type="number" inputmode="decimal" min="0" step="0.01"><input class="jcr" type="number" inputmode="decimal" min="0" step="0.01">`;
+  $("jLines").appendChild(r); accOptions(r.querySelector("select")); linePH();
+}
+function linePH() { document.querySelectorAll(".jline").forEach(r => { r.querySelector(".jdr").placeholder = t("dr"); r.querySelector(".jcr").placeholder = t("cr"); }); }
+function jTotals() {
+  let d = 0, c = 0;
+  document.querySelectorAll(".jline").forEach(r => { d += parseFloat(r.querySelector(".jdr").value) || 0; c += parseFloat(r.querySelector(".jcr").value) || 0; });
+  $("jdr").textContent = fmt(d); $("jcr").textContent = fmt(c);
+}
+function resetJ() {
+  $("jLines").innerHTML = ""; addLineRow(); addLineRow();
+  $("jnarr").value = ""; $("jdate").value = today(); say("jMsg", ""); jTotals();
+}
+$("jLines").addEventListener("input", e => {
+  const r = e.target.closest(".jline");
+  if (r && e.target.classList.contains("jdr") && e.target.value) r.querySelector(".jcr").value = "";
+  if (r && e.target.classList.contains("jcr") && e.target.value) r.querySelector(".jdr").value = "";
+  jTotals();
+});
+$("addLine").onclick = addLineRow;
+$("jForm").onsubmit = e => {
+  e.preventDefault();
+  if (!auth.currentUser) return;
+  const lines = []; let dr = 0, cr = 0;
+  for (const r of document.querySelectorAll(".jline")) {
+    const id = r.querySelector(".jacc").value, d = parseFloat(r.querySelector(".jdr").value) || 0, c = parseFloat(r.querySelector(".jcr").value) || 0;
+    if (!id && !d && !c) continue;
+    const a = accounts.find(x => x.id === id);
+    if (!a || (d > 0) === (c > 0)) return say("jMsg", "jErrLines");
+    lines.push({ accId: id, name: a.name, type: a.type, debit: d, credit: c }); dr += d; cr += c;
+  }
+  if (lines.length < 2) return say("jMsg", "jErrLines");
+  if (dr <= 0 || Math.abs(dr - cr) > 0.005) return say("jMsg", "jErrBal");
+  const when = new Date($("jdate").value + "T12:00:00");
+  if (isNaN(when)) return say("jMsg", "eDate");
+  addDoc(jCol(), { date: when, narration: $("jnarr").value.trim(), lines }).catch(err => { console.error(err); say("jMsg", "eSave"); });
+  resetJ();
+};
+$("addAcct").onclick = () => {
+  const name = $("anm").value.trim(); if (!name || !auth.currentUser) return;
+  addDoc(accCol(), { name, type: $("aty").value }).catch(console.error); $("anm").value = "";
+};
+$("stdAcct").onclick = () => { if (auth.currentUser) STD.forEach(([id, name, type]) => setDoc(doc(accCol(), id), { name, type }).catch(console.error)); };
+$("jList").addEventListener("click", e => {
+  const b = e.target.closest("[data-jdel]");
+  if (b && confirm(t("confirmDel"))) deleteDoc(doc(jCol(), b.dataset.jdel)).catch(console.error);
+});
+
+function bsCompute(list, end) {
+  const bal = {};
+  for (const j of list) {
+    if (j.date.toDate() > end) continue;
+    for (const l of j.lines) {
+      if (!bal[l.accId]) bal[l.accId] = { name: l.name, type: l.type, v: 0 };
+      bal[l.accId].v += (l.type === "asset" || l.type === "expense") ? l.debit - l.credit : l.credit - l.debit;
+    }
+  }
+  const by = ty => Object.values(bal).filter(x => x.type === ty && Math.abs(x.v) >= 0.005);
+  const sum = l => l.reduce((a, x) => a + x.v, 0);
+  const A = by("asset"), Li = by("liability"), Eq = by("equity"), profit = sum(by("income")) - sum(by("expense"));
+  return { A, Li, Eq, profit, tA: sum(A), tL: sum(Li), tE: sum(Eq) + profit };
+}
+function renderBS() {
+  if (!$("bsd").value) $("bsd").value = today();
+  const r = bsCompute(jItems, new Date($("bsd").value + "T23:59:59"));
+  if (!r.A.length && !r.Li.length && !r.Eq.length && Math.abs(r.profit) < 0.005) { $("bsOut").innerHTML = `<div class="empty">${t("bsNone")}</div>`; return; }
+  const rows = l => l.map(x => `<div class="hold"><span>${esc(x.name)}</span><b>${fmt(x.v)}</b></div>`).join("");
+  const tot = (k, v) => `<div class="hold tot"><span>${t(k)}</span><b>${fmt(v)}</b></div>`;
+  const diff = r.tA - (r.tL + r.tE);
+  $("bsOut").innerHTML =
+    `<div class="sheet"><b>${t("t_asset")}</b>${rows(r.A)}${tot("totAssets", r.tA)}</div>` +
+    `<div class="sheet"><b>${t("t_liability")}</b>${rows(r.Li)}</div>` +
+    `<div class="sheet"><b>${t("t_equity")}</b>${rows(r.Eq)}<div class="hold"><span>${t("profit")}</span><b>${fmt(r.profit)}</b></div></div>` +
+    `<div class="sheet">${tot("totLE", r.tL + r.tE)}<p class="msg ${Math.abs(diff) < 0.005 ? "ok" : ""}">${Math.abs(diff) < 0.005 ? t("bsOk") : `${t("bsDiff")} ${fmt(diff)}`}</p></div>`;
+}
+$("bsd").addEventListener("input", renderBS);
+
+function refreshJ() {
+  document.querySelectorAll(".jacc").forEach(accOptions); linePH();
+  $("aty").innerHTML = TYPES.map(ty => `<option value="${ty}">${t("t_" + ty)}</option>`).join("");
+  $("jList").innerHTML = jItems.length ? jItems.slice(0, 30).map(j => {
+    const d = j.date && j.date.toDate ? j.date.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const ls = j.lines.map(l => `<div class="meta">${l.debit > 0 ? "Dr" : "Cr"} ${esc(l.name)} · ${fmt(l.debit > 0 ? l.debit : l.credit)}</div>`).join("");
+    return `<div class="entry"><div><div class="what">${esc(j.narration || "-")}</div><div class="meta">${d}</div>${ls}</div><div class="acts"><button data-jdel="${esc(j.id)}">${t("del")}</button></div></div>`;
+  }).join("") : `<div class="empty">${t("jEmpty")}</div>`;
+  renderBS();
+}
+resetJ();
+
+/* ---------- property, debts, planning ---------- */
+const KINDS = ["vehicle","crypto","gold","land","other"], METHODS = ["Cash","UPI","Card","Bank transfer"];
+let props = [], debts = [], plans = [];
+const col = n => collection(db, "users", auth.currentUser.uid, n);
+const numv = id => parseFloat($(id).value);
+const dShort = d => d && d.toDate ? d.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const acts = (...b) => `<div class="acts">${b.join("")}</div>`;
+const btn = (k, v, id, label) => `<button data-${k}="${v}" data-id="${esc(id)}">${label}</button>`;
+
+$("pForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("pn").value.trim(), value = numv("pv");
+  if (!name) return say("pMsg", "eName");
+  if (!(value > 0)) return say("pMsg", "eAmt");
+  addDoc(col("properties"), { name, kind: $("pk").value, value, note: $("pnote").value.trim(), createdAt: new Date() }).catch(console.error);
+  $("pForm").reset(); say("pMsg", "");
+};
+$("pList").addEventListener("click", e => {
+  const b = e.target.closest("[data-pact]"); if (!b) return;
+  const ref = doc(col("properties"), b.dataset.id);
+  if (b.dataset.pact === "del") { if (confirm(t("confirmDel"))) deleteDoc(ref).catch(console.error); return; }
+  const v = prompt(t("newVal"), ""); const n = parseFloat(v);
+  if (v !== null && n > 0) updateDoc(ref, { value: n }).catch(console.error);
+});
+
+$("dForm").onsubmit = e => {
+  e.preventDefault();
+  const person = $("dp").value.trim(), amount = numv("da"), date = new Date($("dd").value + "T12:00:00");
+  if (!person) return say("dMsg", "eName");
+  if (!(amount > 0)) return say("dMsg", "eAmt");
+  if (isNaN(date)) return say("dMsg", "eDate");
+  addDoc(col("debts"), { kind: document.querySelector('input[name="dk"]:checked').value, person, amount, date, note: $("dn").value.trim(), settled: false }).catch(console.error);
+  $("dForm").reset(); $("dd").value = today(); say("dMsg", "");
+};
+$("debts").addEventListener("click", e => {
+  const b = e.target.closest("[data-dact]"); if (!b) return;
+  const ref = doc(col("debts"), b.dataset.id);
+  if (b.dataset.dact === "del") { if (confirm(t("confirmDel"))) deleteDoc(ref).catch(console.error); }
+  else updateDoc(ref, { settled: true }).catch(console.error);
+});
+function debtBox(kind) {
+  const l = debts.filter(d => d.kind === kind), tot = l.filter(d => !d.settled).reduce((a, d) => a + d.amount, 0);
+  const html = l.length ? l.map(d => `<div class="entry${d.settled ? " done" : ""}"><div><div class="what">${esc(d.person)}</div><div class="meta">${[dShort(d.date), d.note].filter(Boolean).map(esc).join(" · ")}</div></div>
+    <div><div class="amt">${fmt(d.amount)}</div>${acts(d.settled ? `<span class="meta">${t("settled")}</span>` : btn("dact", "settle", d.id, t("settle_" + kind)), btn("dact", "del", d.id, t("del")))}</div></div>`).join("") : `<div class="empty">${t("dEmpty")}</div>`;
+  return { tot, html };
+}
+function renderAlerts() {
+  $("alerts").innerHTML = debts.filter(d => d.kind === "borrowed" && !d.settled && d.amount <= netBal)
+    .map(d => `<div class="note alert">${esc(t("alertPay").replace("{n}", () => d.person).replace("{a}", () => fmt(d.amount)))}</div>`).join("");
+}
+
+document.querySelectorAll('input[name="pk2"]').forEach(r => r.addEventListener("change", () => {
+  const trip = document.querySelector('input[name="pk2"]:checked').value === "trip";
+  $("shopF").hidden = trip; $("tripF").hidden = !trip; say("plMsg", "");
+}));
+$("plForm").onsubmit = e => {
+  e.preventDefault();
+  const trip = document.querySelector('input[name="pk2"]:checked').value === "trip", base = { method: $("plMethod").value, status: "planned", createdAt: new Date() };
+  let plan;
+  if (trip) {
+    const title = $("tTo").value.trim(), price = numv("tCost");
+    if (!title) return say("plMsg", "eName"); if (!(price > 0)) return say("plMsg", "eAmt");
+    plan = { ...base, kind: "trip", title, price, when: $("tWhen").value, how: $("tHow").value.trim(), with: $("tWith").value.trim() };
+  } else {
+    const title = $("sItem").value.trim(), price = numv("sPrice");
+    if (!title) return say("plMsg", "eName"); if (!(price > 0)) return say("plMsg", "eAmt");
+    plan = { ...base, kind: "shop", title, price, qty: numv("sQty") || 0, unit: $("sUnit").value, shop: $("sShop").value.trim() };
+  }
+  addDoc(col("plans"), plan).catch(console.error);
+  $("plForm").reset(); $("shopF").hidden = trip; say("plMsg", "");
+};
+$("plList").addEventListener("click", e => {
+  const b = e.target.closest("[data-plact]"); if (!b) return;
+  const p = plans.find(x => x.id === b.dataset.id); if (!p) return;
+  if (b.dataset.plact === "del") { if (confirm(t("confirmDel"))) deleteDoc(doc(col("plans"), p.id)).catch(console.error); return; }
+  let amount = p.price, note;
+  if (p.kind === "shop") {
+    const s = prompt(t("promptDisc"), ""); if (s === null) return;
+    const disc = parseFloat(s) || 0;
+    if (disc < 0 || disc >= p.price) return alert(t("eDisc"));
+    amount = p.price - disc;
+    note = `${p.title} (${p.qty} ${t("u_" + p.unit)})` + (disc ? ` · -${fmt(disc)}` : "");
+  } else {
+    if (!confirm(t("confirmTrip"))) return;
+    note = [p.how, p.with].filter(Boolean).join(" · ");
+  }
+  const batch = writeBatch(db);
+  batch.set(doc(col("transactions")), { type: "expense", amount, category: p.kind === "shop" ? "Shopping" : "Trip", method: p.method, place: p.kind === "shop" ? (p.shop || "") : p.title, note: note || "", date: new Date() });
+  batch.update(doc(col("plans"), p.id), { status: "done" });
+  batch.commit().catch(console.error);
+});
+
+function refreshX() {
+  const keep = (id, html) => { const el = $(id), v = el.value; el.innerHTML = html; if (v) el.value = v; };
+  keep("pk", KINDS.map(k => `<option value="${k}">${t("k_" + k)}</option>`).join(""));
+  keep("sUnit", ["kg","litre","piece"].map(u => `<option value="${u}">${t("u_" + u)}</option>`).join(""));
+  keep("plMethod", METHODS.map(m => `<option value="${m}">${t(mKey[m])}</option>`).join(""));
+  if (!$("dd").value) $("dd").value = today();
+  $("propTot").textContent = fmt(props.reduce((a, x) => a + x.value, 0));
+  $("pList").innerHTML = props.length ? props.map(x => `<div class="entry"><div><div class="what">${esc(x.name)}</div><div class="meta">${[t("k_" + x.kind), x.note].filter(Boolean).map(esc).join(" · ")}</div></div>
+    <div><div class="amt">${fmt(x.value)}</div>${acts(btn("pact", "val", x.id, t("changeVal")), btn("pact", "del", x.id, t("del")))}</div></div>`).join("") : `<div class="empty">${t("pEmpty")}</div>`;
+  const L = debtBox("lent"), B = debtBox("borrowed");
+  $("lentH").textContent = `${t("lent")} · ${fmt(L.tot)}`; $("lentL").innerHTML = L.html;
+  $("borrH").textContent = `${t("borrowed")} · ${fmt(B.tot)}`; $("borrL").innerHTML = B.html;
+  $("plList").innerHTML = plans.length ? plans.map(p => {
+    const done = p.status === "done";
+    const meta = p.kind === "shop" ? [`${p.qty} ${t("u_" + p.unit)}`, p.shop, fmt(p.price)] : [p.when, p.how, p.with, fmt(p.price)];
+    return `<div class="entry${done ? " done" : ""}"><div><div class="what">${esc(p.title)}</div><div class="meta">${t(p.kind)} · ${meta.filter(Boolean).map(esc).join(" · ")}</div></div>
+      <div>${acts(done ? `<span class="meta">${t("done")}</span>` : btn("plact", "ok", p.id, t(p.kind === "shop" ? "bought" : "tripDone")), btn("plact", "del", p.id, t("del")))}</div></div>`;
+  }).join("") : `<div class="empty">${t("pEmptyPlan")}</div>`;
+  renderAlerts();
+}
+
+/* ---------- session ---------- */
+let unsub = null, unsubA = null, unsubJ = null, unsubX = [];
+onAuthStateChanged(auth, user => {
+  [unsub, unsubA, unsubJ].forEach(f => f && f()); unsub = unsubA = unsubJ = null; unsubX.forEach(f => f()); unsubX = [];
+  $("nav").hidden = !user;
+  if (!user) { items = []; accounts = []; jItems = []; props = []; debts = []; plans = []; $("authForm").reset(); show("authView"); applyLang(); return; }
+  $("pEmail").textContent = user.email; $("pname").value = user.displayName || "";
