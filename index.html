@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#27337a">
+<meta name="theme-color" content="#0f5b47">
 <title>Money Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -69,6 +69,17 @@ nav button{flex:1;background:none;border-radius:0;color:var(--muted);padding:8px
 nav button i{font-style:normal;font-size:20px;line-height:1.2}
 nav button.on{color:var(--brand)}
 :root[data-theme="dark"] nav button.on{color:#9fb0ff}
+/* redesign */
+:root{--bg:#f2f5f1;--ink:#12241d;--muted:#56695f;--line:#d5ded6;--brand:#0f5b47;--field:#f8faf7;--tab:#e8a735}
+:root[data-theme="dark"]{--bg:#0d1512;--surface:#15211c;--line:#283a32;--brand:#1f7a60;--field:#101a16}
+:root[data-theme="dark"] :is(nav button.on,.tools button,button.alt,button.link){color:#7fd6b8}
+.balance{border-radius:6px 24px 6px 24px}.balance .net{margin-bottom:8px;word-break:break-all}.balance p{margin:0 0 10px;font-size:14px;opacity:.9}
+.tile,.sheet{border-radius:6px 18px 6px 18px}
+.folders{display:grid;grid-template-columns:1fr 1fr;gap:22px 12px;margin-top:28px}
+.folder{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--tab);border-radius:0 12px 12px 12px;min-width:0;overflow-wrap:anywhere}
+.folder::before{content:"";position:absolute;left:-1px;bottom:100%;width:46%;height:12px;background:var(--tab);border-radius:8px 14px 0 0}
+.folder b{display:block;margin-top:8px;font-size:18px}
+#fbar{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}#fbar b{flex:1;min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -84,6 +95,15 @@ nav button.on{color:var(--brand)}
     <button class="link" type="button" id="resetBtn" data-i18n="forgot"></button>
     <p class="msg" id="authMsg" role="alert"></p>
   </form>
+</section>
+
+<div id="fbar" hidden><button class="link" data-go="folders">← <span data-i18n="folders"></span></button><b id="fname"></b><button class="link" id="renF" data-i18n="rename"></button><button class="link" id="delF" data-i18n="delF"></button></div>
+
+<section id="folders" hidden>
+  <div class="balance"><small data-i18n="allTotal"></small><div class="net" id="allv">₹0</div><div id="allParts"></div></div>
+  <div class="folders" id="fList"></div>
+  <form id="fForm" class="sheet" novalidate><label for="fn" data-i18n="newFolder"></label><input id="fn" maxlength="40">
+    <p class="msg" id="fMsg" role="alert"></p><button class="primary" type="submit" data-i18n="create"></button></form>
 </section>
 
 <section id="home" hidden>
@@ -103,7 +123,7 @@ nav button.on{color:var(--brand)}
 </section>
 
 <section id="money" hidden>
-  <div class="balance"><small data-i18n="net"></small><div class="net" id="netv">₹0</div>
+  <div class="balance"><small data-i18n="net"></small><div class="net" id="netv">₹0</div><p id="debtLine"></p>
     <div class="split"><div><small data-i18n="tinc"></small><b id="incv">₹0</b></div><div><small data-i18n="texp"></small><b id="expv">₹0</b></div></div></div>
   <div class="sheet"><b data-i18n="holdings"></b><div id="holdList"></div>
     <button class="alt" id="openBtn" style="width:100%;margin-top:12px" data-i18n="openBal"></button></div>
@@ -319,6 +339,8 @@ ml: { home:"ഹോം", money:"പണം", calc:"കാൽക്കുലേറ�
   resetSent:"റീസെറ്റ് ലിങ്ക് അയച്ചു. ഇമെയിൽ നോക്കൂ.", needEmail:"ആദ്യം ഇമെയിൽ നൽകൂ.", eAmt:"0-ൽ കൂടുതൽ തുക നൽകൂ.", eCat:"വിഭാഗം നൽകൂ.",
   eDate:"തീയതിയും സമയവും തിരഞ്ഞെടുക്കൂ.", eSave:"സേവ് ചെയ്യാൻ പറ്റിയില്ല. ഇൻ്റർനെറ്റ് നോക്കൂ.", eLoad:"ഇടപാടുകൾ എടുക്കാൻ പറ്റിയില്ല.", nameSaved:"പേര് സേവ് ചെയ്തു.", pwDone:"പാസ്‌വേഡ് മാറ്റി.", pwFill:"രണ്ട് പാസ്‌വേഡ് ഫീൽഡുകളും പൂരിപ്പിക്കൂ." }
 };
+Object.assign(L.en, { folders:"Folders", allTotal:"Total of all folders", cashBal:"Income − expense", lentOut:"Lent, not yet received", owe:"Borrowed (to pay or paid)", newFolder:"New folder name", create:"Create folder", rename:"Rename", delF:"Delete folder", notEmpty:"Delete everything inside this folder first.", mainF:"Main", eFolder:"Could not load folders. Check the Firestore rules." });
+Object.assign(L.ml, { folders:"ഫോൾഡറുകൾ", allTotal:"എല്ലാ ഫോൾഡറുകളുടെയും ആകെ", cashBal:"വരവ് − ചെലവ്", lentOut:"കൊടുത്ത കടം (കിട്ടാനുള്ളത്)", owe:"വാങ്ങിയ കടം (കൊടുക്കാനുള്ളതും കൊടുത്തതും)", newFolder:"പുതിയ ഫോൾഡറിൻ്റെ പേര്", create:"ഫോൾഡർ ഉണ്ടാക്കുക", rename:"പേര് മാറ്റുക", delF:"ഫോൾഡർ ഡിലീറ്റ്", notEmpty:"ആദ്യം ഈ ഫോൾഡറിലുള്ളതെല്ലാം ഡിലീറ്റ് ചെയ്യൂ.", mainF:"പ്രധാനം", eFolder:"ഫോൾഡറുകൾ എടുക്കാൻ പറ്റിയില്ല. Firestore rules നോക്കൂ." });
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
 let lang = store.get("lang") === "ml" ? "ml" : "en";
 const t = k => L[lang][k] ?? L.en[k] ?? k;
@@ -337,10 +359,61 @@ root.dataset.theme = store.get("theme") || (matchMedia("(prefers-color-scheme: d
 $("themeBtn").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set("theme", root.dataset.theme); applyLang(); };
 $("langBtn").onclick = () => { lang = lang === "en" ? "ml" : "en"; store.set("lang", lang); applyLang(); };
 
-const views = ["authView","home","money","calc","fix","profile","journal","bsheet","property","debts","plan","soon"];
+/* ---------- folders ---------- */
+const empty = () => ({ tx:[], accounts:[], journal:[], properties:[], debts:[], plans:[] });
+let all = empty(), folders = [], fid = "main";
+const inF = (list, id) => list.filter(x => (x.folder || "main") === id);
+const fList = () => [{ id:"main", name: folders.find(f => f.id === "main")?.name || t("mainF") }, ...folders.filter(f => f.id !== "main")];
+function sums(tx, ds) {
+  const add = l => l.reduce((a, x) => a + x.amount, 0);
+  const bal = add(tx.filter(x => x.type === "income")) - add(tx.filter(x => x.type !== "income"));
+  const lent = add(ds.filter(d => d.kind === "lent" && !d.settled)), owe = add(ds.filter(d => d.kind === "borrowed"));
+  const paid = add(ds.filter(d => d.kind === "borrowed" && d.settled));
+  return { bal, lent, owe, total: bal - lent - owe, cash: bal - lent - paid };
+}
+const parts = s => `${t("cashBal")}: ${fmt(s.bal)}<br>${t("lentOut")}: ${fmt(-s.lent)}<br>${t("owe")}: ${fmt(-s.owe)}`;
+function apply() {
+  items = inF(all.tx, fid); accounts = inF(all.accounts, fid); jItems = inF(all.journal, fid);
+  props = inF(all.properties, fid); debts = inF(all.debts, fid); plans = inF(all.plans, fid);
+  render(); refreshJ(); refreshX(); renderFolders();
+}
+function renderFolders() {
+  const list = fList(), each = list.map(f => sums(inF(all.tx, f.id), inF(all.debts, f.id)));
+  const g = { bal:0, lent:0, owe:0, total:0 };
+  each.forEach(s => { for (const k in g) g[k] += s[k]; });
+  $("allv").textContent = fmt(g.total); $("allParts").innerHTML = `<p>${parts(g)}</p>`;
+  $("fList").innerHTML = list.map((f, i) => `<button class="folder" data-folder="${esc(f.id)}"><span>${esc(f.name)}</span><b>${fmt(each[i].total)}</b></button>`).join("");
+  $("fname").textContent = list.find(f => f.id === fid)?.name || "";
+  $("delF").hidden = fid === "main";
+}
+function openFolder(id) {
+  resetForm(); fid = id; resetJ(); ["pForm","dForm","plForm"].forEach(x => $(x).reset());
+  $("shopF").hidden = false; $("tripF").hidden = true; apply(); show("home");
+}
+const folderCol = () => collection(db, "users", auth.currentUser.uid, "folders");
+$("fList").onclick = e => { const b = e.target.closest("[data-folder]"); if (b) openFolder(b.dataset.folder); };
+$("fForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("fn").value.trim();
+  if (!name) return say("fMsg", "eName");
+  addDoc(folderCol(), { name, createdAt: new Date() }).catch(() => say("fMsg", "eSave"));
+  $("fForm").reset(); say("fMsg", "");
+};
+$("renF").onclick = () => {
+  const old = fList().find(f => f.id === fid), name = prompt(t("newFolder"), old?.name || "")?.trim();
+  if (name) setDoc(doc(folderCol(), fid), { name }, { merge: true }).catch(() => alert(t("eSave")));
+};
+$("delF").onclick = () => {
+  if (Object.values(all).some(l => inF(l, fid).length)) return alert(t("notEmpty"));
+  if (!confirm(t("delF") + "?")) return;
+  deleteDoc(doc(folderCol(), fid)).catch(console.error); openFolder("main"); show("folders");
+};
+
+const views = ["folders","authView","home","money","calc","fix","profile","journal","bsheet","property","debts","plan","soon"];
 function show(v) {
   view = v;
   views.forEach(x => $(x).hidden = x !== v);
+  $("fbar").hidden = ["folders","authView","calc","profile"].includes(v);
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.go === v));
   scrollTo(0, 0);
 }
@@ -368,7 +441,7 @@ function applyLang() {
   $("themeBtn").textContent = t(root.dataset.theme === "dark" ? "light" : "dark");
   $("saveBtn").textContent = t(editId ? "update" : "save");
   if (soonKey) $("soonTitle").textContent = t(soonKey);
-  setType(curType()); updateHi(); render(); buildCats(); convert(); refreshJ(); refreshX();
+  setType(curType()); updateHi(); buildCats(); convert(); apply();
 }
 
 /* ---------- sign in / account ---------- */
@@ -426,7 +499,7 @@ $("txForm").onsubmit = e => {
   if (!(amount > 0)) return say("formMsg", "eAmt");
   if (!category) return say("formMsg", "eCat");
   if (isNaN(when)) return say("formMsg", "eDate");
-  const data = { type: fd.get("type"), amount, category, method: fd.get("method"), place: String(fd.get("place")).trim(), note: String(fd.get("note")).trim(), date: when };
+  const data = { folder: fid, type: fd.get("type"), amount, category, method: fd.get("method"), place: String(fd.get("place")).trim(), note: String(fd.get("note")).trim(), date: when };
   const job = editId ? updateDoc(doc(txCol(), editId), data) : addDoc(txCol(), data);
   job.catch(err => { console.error(err); say("formMsg", "eSave"); });
   resetForm();
@@ -458,7 +531,7 @@ function row(x, actions) {
 function render() {
   let inc = 0, exp = 0;
   for (const x of items) { if (x.type === "income") inc += x.amount; else exp += x.amount; }
-  $("netv").textContent = fmt(inc - exp); $("incv").textContent = fmt(inc); $("expv").textContent = fmt(exp); netBal = inc - exp; renderAlerts();
+  const s = sums(items, debts); $("netv").textContent = fmt(s.total); $("debtLine").innerHTML = parts(s); $("incv").textContent = fmt(inc); $("expv").textContent = fmt(exp); netBal = s.cash; renderAlerts();
   const hb = { "Cash":0, "UPI":0, "Card":0, "Bank transfer":0 };
   for (const x of items) hb[x.method] = (hb[x.method] || 0) + (x.type === "income" ? x.amount : -x.amount);
   $("holdList").innerHTML = Object.entries(hb).map(([m, v]) => `<div class="hold"><span>${mKey[m] ? t(mKey[m]) : esc(m)}</span><b class="${v < 0 ? "neg" : ""}">${fmt(v)}</b></div>`).join("");
@@ -584,14 +657,14 @@ $("jForm").onsubmit = e => {
   if (dr <= 0 || Math.abs(dr - cr) > 0.005) return say("jMsg", "jErrBal");
   const when = new Date($("jdate").value + "T12:00:00");
   if (isNaN(when)) return say("jMsg", "eDate");
-  addDoc(jCol(), { date: when, narration: $("jnarr").value.trim(), lines }).catch(err => { console.error(err); say("jMsg", "eSave"); });
+  addDoc(jCol(), { folder: fid, date: when, narration: $("jnarr").value.trim(), lines }).catch(err => { console.error(err); say("jMsg", "eSave"); });
   resetJ();
 };
 $("addAcct").onclick = () => {
   const name = $("anm").value.trim(); if (!name || !auth.currentUser) return;
-  addDoc(accCol(), { name, type: $("aty").value }).catch(console.error); $("anm").value = "";
+  addDoc(accCol(), { folder: fid, name, type: $("aty").value }).catch(console.error); $("anm").value = "";
 };
-$("stdAcct").onclick = () => { if (auth.currentUser) STD.forEach(([id, name, type]) => setDoc(doc(accCol(), id), { name, type }).catch(console.error)); };
+$("stdAcct").onclick = () => { if (auth.currentUser) STD.forEach(([id, name, type]) => setDoc(doc(accCol(), fid === "main" ? id : `${fid}_${id}`), { folder: fid, name, type }).catch(console.error)); };
 $("jList").addEventListener("click", e => {
   const b = e.target.closest("[data-jdel]");
   if (b && confirm(t("confirmDel"))) deleteDoc(doc(jCol(), b.dataset.jdel)).catch(console.error);
@@ -652,7 +725,7 @@ $("pForm").onsubmit = e => {
   const name = $("pn").value.trim(), value = numv("pv");
   if (!name) return say("pMsg", "eName");
   if (!(value > 0)) return say("pMsg", "eAmt");
-  addDoc(col("properties"), { name, kind: $("pk").value, value, note: $("pnote").value.trim(), createdAt: new Date() }).catch(console.error);
+  addDoc(col("properties"), { folder: fid, name, kind: $("pk").value, value, note: $("pnote").value.trim(), createdAt: new Date() }).catch(console.error);
   $("pForm").reset(); say("pMsg", "");
 };
 $("pList").addEventListener("click", e => {
@@ -669,7 +742,7 @@ $("dForm").onsubmit = e => {
   if (!person) return say("dMsg", "eName");
   if (!(amount > 0)) return say("dMsg", "eAmt");
   if (isNaN(date)) return say("dMsg", "eDate");
-  addDoc(col("debts"), { kind: document.querySelector('input[name="dk"]:checked').value, person, amount, date, note: $("dn").value.trim(), settled: false }).catch(console.error);
+  addDoc(col("debts"), { folder: fid, kind: document.querySelector('input[name="dk"]:checked').value, person, amount, date, note: $("dn").value.trim(), settled: false }).catch(console.error);
   $("dForm").reset(); $("dd").value = today(); say("dMsg", "");
 };
 $("debts").addEventListener("click", e => {
@@ -695,7 +768,7 @@ document.querySelectorAll('input[name="pk2"]').forEach(r => r.addEventListener("
 }));
 $("plForm").onsubmit = e => {
   e.preventDefault();
-  const trip = document.querySelector('input[name="pk2"]:checked').value === "trip", base = { method: $("plMethod").value, status: "planned", createdAt: new Date() };
+  const trip = document.querySelector('input[name="pk2"]:checked').value === "trip", base = { folder: fid, method: $("plMethod").value, status: "planned", createdAt: new Date() };
   let plan;
   if (trip) {
     const title = $("tTo").value.trim(), price = numv("tCost");
@@ -725,7 +798,7 @@ $("plList").addEventListener("click", e => {
     note = [p.how, p.with].filter(Boolean).join(" · ");
   }
   const batch = writeBatch(db);
-  batch.set(doc(col("transactions")), { type: "expense", amount, category: p.kind === "shop" ? "Shopping" : "Trip", method: p.method, place: p.kind === "shop" ? (p.shop || "") : p.title, note: note || "", date: new Date() });
+  batch.set(doc(col("transactions")), { folder: p.folder || "main", type: "expense", amount, category: p.kind === "shop" ? "Shopping" : "Trip", method: p.method, place: p.kind === "shop" ? (p.shop || "") : p.title, note: note || "", date: new Date() });
   batch.update(doc(col("plans"), p.id), { status: "done" });
   batch.commit().catch(console.error);
 });
@@ -752,20 +825,21 @@ function refreshX() {
 }
 
 /* ---------- session ---------- */
-let unsub = null, unsubA = null, unsubJ = null, unsubX = [];
+let unsubX = [];
 onAuthStateChanged(auth, user => {
-  [unsub, unsubA, unsubJ].forEach(f => f && f()); unsub = unsubA = unsubJ = null; unsubX.forEach(f => f()); unsubX = [];
+  unsubX.forEach(f => f()); unsubX = [];
   $("nav").hidden = !user;
-  if (!user) { items = []; accounts = []; jItems = []; props = []; debts = []; plans = []; $("authForm").reset(); show("authView"); applyLang(); return; }
+  if (!user) { all = empty(); folders = []; fid = "main"; items = []; accounts = []; jItems = []; props = []; debts = []; plans = []; $("authForm").reset(); show("authView"); applyLang(); return; }
   $("pEmail").textContent = user.email; $("pname").value = user.displayName || "";
-  resetForm(); updateHi(); show("home");
-  unsub = onSnapshot(query(txCol(), orderBy("date", "desc")),
-    snap => { items = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
-    err => { console.error(err); $("recent").innerHTML = `<div class="msg">${t("eLoad")}</div>`; });
-  unsubA = onSnapshot(query(accCol(), orderBy("name")), snap => { accounts = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
-  unsubJ = onSnapshot(query(jCol(), orderBy("date", "desc")), snap => { jItems = snap.docs.map(d => ({ id: d.id, ...d.data() })); refreshJ(); }, console.error);
-  const feed = (name, field, set) => onSnapshot(query(col(name), orderBy(field, "desc")), snap => { set(snap.docs.map(d => ({ id: d.id, ...d.data() }))); refreshX(); }, console.error);
-  unsubX = [feed("properties", "createdAt", v => props = v), feed("debts", "date", v => debts = v), feed("plans", "createdAt", v => plans = v)];
+  fid = "main"; resetForm(); updateHi(); apply(); show("folders");
+  const feed = (name, field, key) => onSnapshot(query(col(name), orderBy(field, "desc")),
+    snap => { all[key] = snap.docs.map(d => ({ id: d.id, ...d.data() })); apply(); },
+    err => { console.error(err); say("fMsg", "eLoad"); });
+  unsubX = [feed("transactions", "date", "tx"), feed("journal", "date", "journal"), feed("properties", "createdAt", "properties"),
+    feed("debts", "date", "debts"), feed("plans", "createdAt", "plans"),
+    onSnapshot(query(accCol(), orderBy("name")), snap => { all.accounts = snap.docs.map(d => ({ id: d.id, ...d.data() })); apply(); }, console.error),
+    onSnapshot(folderCol(), snap => { folders = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.createdAt?.seconds || 0) - (y.createdAt?.seconds || 0)); apply(); },
+      err => { console.error(err); say("fMsg", "eFolder"); })];
 });
 applyLang();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
